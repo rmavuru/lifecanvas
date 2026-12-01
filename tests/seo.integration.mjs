@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import {
+  access,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+const run = promisify(execFile);
+const source = fileURLToPath(new URL("../", import.meta.url));
+const origin = "https://lifecanvas.example";
+const workspaceRoutes = [
+  "/focus/",
+  "/today/",
+  "/investments/",
+  "/visualizer/",
+  "/countdown/",
+  "/settings/",
+];
+
+async function fixture(context, siteUrl) {
+  const cwd = await mkdtemp(join(tmpdir(), "lifecanvas-seo-"));
+  context.after(() => rm(cwd, { recursive: true, force: true }));
+  const dist = join(cwd, "dist");
+  await mkdir(dist);
+  await Promise.all([
+    cp(join(source, "index.html"), join(dist, "index.html")),
+    cp(join(source, "public"), dist, { recursive: true }),
+  ]);
+  const generate = () =>
+    run(process.execPath, [join(source, "scripts/generate-seo.mjs")], {
+      cwd,
+      env: { ...process.env, SITE_URL: siteUrl },
+    });
+  return { dist, generate };
+}
+
+const htmlFor = (dist, path) =>
+  readFile(join(dist, path, "index.html"), "utf8");
+
+test("production output indexes public utility pages and includes working destinations", async (context) => {
+  const { dist, generate } = await fixture(context, origin);
+  await generate();
+  const robots = await readFile(join(dist, "robots.txt"), "utf8");
+  assert.match(robots, /^Allow: \/$/m);
+  assert.ok(robots.includes(`Sitemap: ${origin}/sitemap.xml`));
+
+  const sitemap = await readFile(join(dist, "sitemap.xml"), "utf8");
+  const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (entry) => entry[1],
+  );
+  assert.equal(locations.length, 18);
+  assert.equal(new Set(locations).size, 18);
+  assert.ok(locations.includes(`${origin}/`));
+  assert.ok(locations.includes(`${origin}/tools/`));
+  assert.equal(
+    locations.filter(
+      (location) =>
+        location.startsWith(`${origin}/tools/`) &&
+        location !== `${origin}/tools/`,
+    ).length,
+    16,
+  );
+
+  await access(join(dist, "social-card.jpg"));
+  const titles = new Set();
+  for (const location of locations) {
+    const url = new URL(location);
+    assert.equal(url.origin, origin);
+    const html = await htmlFor(dist, url.pathname);
+    assert.ok(html.includes(`<link rel="canonical" href="${location}">`));
+    assert.ok(html.includes(`<meta property="og:url" content="${location}">`));
+    assert.ok(
+      html.includes(
+        `<meta property="og:image" content="${origin}/social-card.jpg">`,
+      ),
+    );
+    assert.doesNotMatch(html, /name="robots" content="noindex/);
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+    assert.ok(
+      title && !titles.has(title),
+      `Missing or duplicate title for ${location}`,
+    );
+    titles.add(title);
+    for (const [, href] of html.matchAll(/href="(\/(?!\/)[^"]*)"/g)) {
+      const path = new URL(href, origin).pathname;
+      await access(join(dist, path, path.endsWith("/") ? "index.html" : ""));
+    }
+  }
+
+  for (const path of workspaceRoutes) {
+    assert.ok(!locations.includes(origin + path));
+    assert.match(
+      await htmlFor(dist, path),
+      /name="robots" content="noindex,follow"/,
+    );
+  }
+});
+
+test("preview output suppresses indexing and does not advertise an origin", async (context) => {
+  const { dist, generate } = await fixture(context, "");
+  await generate();
+  assert.match(
+    await readFile(join(dist, "robots.txt"), "utf8"),
+    /^Disallow: \/$/m,
+  );
+  await assert.rejects(access(join(dist, "sitemap.xml")), { code: "ENOENT" });
+  const toolDirs = await readdir(join(dist, "tools"), { withFileTypes: true });
+  const tools = toolDirs
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `/tools/${entry.name}/`);
+  assert.equal(tools.length, 16);
+  for (const path of ["/", "/tools/", ...workspaceRoutes, ...tools]) {
+    const html = await htmlFor(dist, path);
+    assert.match(html, /name="robots" content="noindex,follow"/);
+    assert.doesNotMatch(html, /rel="canonical"|property="og:url"/);
+  }
+});
+
+test("a site URL with a path is rejected", async (context) => {
+  const { generate } = await fixture(context, `${origin}/workspace/`);
+  await assert.rejects(generate(), /SITE_URL must be the HTTP\(S\) origin/);
+});

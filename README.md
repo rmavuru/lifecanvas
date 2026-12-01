@@ -21,6 +21,7 @@ Vite prints the development URL. Build the static output with `npm run build`. U
 npm run lint
 npm run format:check
 npm test
+npm run test:seo
 npm run build
 npx playwright install chromium firefox webkit
 npm run test:e2e

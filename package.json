@@ -10,7 +10,8 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:seo": "node --test tests/seo.integration.mjs"
   },
   "repository": {
     "type": "git",

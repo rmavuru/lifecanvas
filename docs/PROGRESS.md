@@ -31,3 +31,7 @@
 - Reviewed shared links, backup validation, session replay, local data privacy, WebP and font provenance, and response headers for a compatible static host.
 - Split secondary routes into on-demand bundles and resized scene images. In two local 390 px Chromium samples with 4× CPU slowdown, 1.6 Mbps downstream and 85 ms added latency, transfer fell from 716 to 263 KiB and LCP from 4.89 to 2.05 seconds. CLS was 0.001 in both samples. The final page made zero off-origin requests.
 - Continue with the remaining release gates in the [readiness report](READINESS.md). Public deployment requires owner approval.
+
+## Release follow-up
+
+- Added `npm run test:seo` to CI. Three integration tests generate isolated production and preview artifacts and cover metadata, all 18 sitemap entries, internal link destinations, and invalid origins.
