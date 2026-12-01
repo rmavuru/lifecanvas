@@ -192,6 +192,7 @@ export function Focus({
   const [full, setFull] = useState(false);
   const [mixing, setMixing] = useState(false);
   const [soundBusy, setSoundBusy] = useState(false);
+  const [audioNotice, setAudioNotice] = useState("");
   const [notifications, setNotifications] = useState(
     () => "Notification" in window && Notification.permission === "granted",
   );
@@ -202,6 +203,8 @@ export function Focus({
   const [shareLink, setShareLink] = useState("");
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const studio = useRef<HTMLElement>(null);
+  const sessionSettings = useRef<HTMLHeadingElement>(null);
+  const soundSettings = useRef<HTMLHeadingElement>(null);
   const mixer = useRef<AmbientMixer | null>(null);
   const saving = useRef<string | null>(null);
   const finalized = useRef<string | null>(null);
@@ -211,6 +214,16 @@ export function Focus({
     environments[0];
   const active = timer.status === "running";
   const locked = active || timer.status === "paused";
+
+  useEffect(() => {
+    const path = window.location.pathname.replace(/\/$/, "");
+    if (
+      (!path || path === "/focus") &&
+      new URLSearchParams(window.location.search).get("panel") === "sounds"
+    ) {
+      soundSettings.current?.focus();
+    }
+  }, []);
 
   function update(fields: Partial<Preferences>) {
     setPreferences((current) => ({ ...current, ...fields }));
@@ -467,6 +480,7 @@ export function Focus({
   async function toggleSound() {
     if (soundBusy) return;
     setSoundBusy(true);
+    setAudioNotice("");
     try {
       if (!mixer.current) mixer.current = new AmbientMixer();
       if (mixing) {
@@ -476,7 +490,9 @@ export function Focus({
       }
       setMixing(!mixing);
     } catch {
-      setNotice("Audio playback is unavailable on this browser.");
+      setAudioNotice(
+        "Audio could not start. Check your browser audio settings, then try again.",
+      );
     } finally {
       setSoundBusy(false);
     }
@@ -551,6 +567,22 @@ export function Focus({
       <header className="lc-focus-intro">
         <h1>Focus Studio</h1>
         <p>A quiet space to do what matters.</p>
+        <div className="lc-focus-shortcuts">
+          <button
+            type="button"
+            className="lc-focus-secondary"
+            onClick={() => sessionSettings.current?.focus()}
+          >
+            Session settings
+          </button>
+          <button
+            type="button"
+            className="lc-focus-secondary"
+            onClick={() => soundSettings.current?.focus()}
+          >
+            Ambient sounds
+          </button>
+        </div>
       </header>
 
       <section
@@ -767,7 +799,9 @@ export function Focus({
         <section className="lc-focus-panel" aria-labelledby="lc-sound-label">
           <div className="lc-focus-section-heading">
             <div>
-              <h2 id="lc-sound-label">Ambient sounds</h2>
+              <h2 id="lc-sound-label" ref={soundSettings} tabIndex={-1}>
+                Ambient sounds
+              </h2>
               <p>Build a soundscape of your own.</p>
             </div>
             <button
@@ -779,6 +813,21 @@ export function Focus({
               {mixing ? "Stop audio" : "Play audio"}
             </button>
           </div>
+          {audioNotice && (
+            <p className="lc-focus-audio-notice" role="status">
+              {audioNotice}
+            </p>
+          )}
+          {!audioNotice &&
+            mixing &&
+            (preferences.mute ||
+              preferences.volume === 0 ||
+              !Object.values(preferences.levels).some(Boolean)) && (
+              <p className="lc-focus-audio-notice" role="status">
+                Audio is silent. Check mute, master volume, and the individual
+                sound levels.
+              </p>
+            )}
           <div
             className="lc-focus-chips"
             role="group"
@@ -870,7 +919,9 @@ export function Focus({
         <section className="lc-focus-panel" aria-labelledby="lc-session-label">
           <div className="lc-focus-section-heading">
             <div>
-              <h2 id="lc-session-label">Session settings</h2>
+              <h2 id="lc-session-label" ref={sessionSettings} tabIndex={-1}>
+                Session settings
+              </h2>
               <p>Give your time a direction.</p>
             </div>
           </div>

@@ -79,3 +79,13 @@ test("downloads a planning poster and renders the grid on a dark mobile screen",
     fullPage: true,
   });
 });
+
+test("opens the weeks view directly from its utility page", async ({
+  page,
+}) => {
+  await page.goto("/tools/life-in-weeks-calendar/");
+  await page
+    .getByRole("link", { name: "Open the life-in-weeks calendar" })
+    .click();
+  await expect(page.getByLabel("Birth date")).toBeVisible();
+});

@@ -1,0 +1,67 @@
+# LifeCanvas product evaluation
+
+December 1, 2026. Recommendation is to open an owner-only review and hold public launch until the checklist below is complete.
+
+## Owner preview and screenshots
+
+The review build uses a separate owner-only Sites project with indexing disabled. Sign in with the ChatGPT account that owns the project. The preview link and screenshot downloads are in the review handoff. Preview browser data stays on the preview origin.
+
+The capture set covers Focus Studio, Today, Life Investments, Life Visualizer, Countdown Studio, Settings, the tool catalog, and the Pomodoro landing page at 1440 and 390 CSS pixels. The Visualizer and Countdown screenshots use disposable sample dates.
+
+## Product findings
+
+| Experience              | What worked                                                                                                                                                                                                                                                                              | What still needs work                                                                                                                                                                                                                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Focus Studio            | A prominent start action and legible timer give a new visitor a clear first step. Forest imagery, typography, and scene thumbnails give the studio a cohesive visual identity. The timer recovers across reload and reliably records completed sessions once in the automated scenarios. | The main screen emphasizes atmosphere before explaining how completed sessions build toward goals. Timer completion notifications depend on browser support and permission. Intervals advance by explicit input and the focus duration settings are still separate from the timer readout.     |
+| Ambient sounds          | Six locally generated layers, presets, and master controls are usable without downloads or external media calls. Browser tests exercise playback, presets, mute, and suspend.                                                                                                            | The layers are short synthesized loops. Rain and noise are plausible fits for low-level masking, while the synthetic café and forest should be assessed on headphones for realism and repeated seams. Hardware listening and subjective mix quality remain unverified.                         |
+| Today                   | Current time, priorities, milestones, and recorded focus make a clear morning or evening check-in.                                                                                                                                                                                       | The first empty visit leans on clock and calendar metrics. A tester should be able to name their next action after opening the dashboard. Return behavior is a hypothesis until observed with real users.                                                                                      |
+| Life Investments        | Linking a session to a goal makes elapsed time meaningful across visits. Targets, activity history, and consistency are visible together.                                                                                                                                                | The empty state requires a goal and a session before the heatmap tells a story. The term “investment” may need explanation for visitors who expect finance. Use sample goals in moderated testing to assess comprehension.                                                                     |
+| Life Visualizer         | The year and week views make planning intervals concrete. The horizon is editable and framed as a planning assumption.                                                                                                                                                                   | The long grid pushes milestones below the fold on small screens and its compact cells are hard to interpret without the aggregate labels. Check screen reader interpretation with a device.                                                                                                    |
+| Countdown Studio        | A short form, explicit time-zone label, and local cards make a quick setup possible. Link creation explains that the title and date are disclosed.                                                                                                                                       | The native date input differs across browsers and shared data cannot be revoked once copied. Long lists will need better browsing if users accumulate many events.                                                                                                                             |
+| Settings and navigation | The six workspace screens are easy to distinguish on desktop. Mobile has an accessible menu and link navigation. Export and restore exercise the local-first model.                                                                                                                      | The menu adds a step between mobile experiences. Browser data cannot follow the user to another origin or device without an export. Theme and workspace backup are discoverable, while the distinction between workspace data and device-specific Focus preferences still merits user testing. |
+| Search entry            | The 16 static pages load without JavaScript and outline the workflow before the app opens. Time-specific pages launch their actual timer presets.                                                                                                                                        | The catalog is long on a phone. Similar 25, 50, and 60-minute pages need separate search demand and reader usefulness to justify staying separate. The preview cannot validate real indexing, snippet quality, or ranking.                                                                     |
+
+### Competitive review
+
+The Cloud browser attempted each named competitor and returned a network tunnel error. This comparison uses official public pages and published screenshots available through web retrieval. Timed tasks, mobile ergonomics, and audio comparisons were possible only for LifeCanvas as documented in its test results.
+
+- **StudiesTimer** exposes duration fields and presets before start and surrounds them with student planning, streaks, and social features. It makes choosing a duration faster. LifeCanvas has a quieter workspace and a broader life-planning goal, while StudiesTimer offers deeper student-specific reasons to return. [StudiesTimer](https://studiestimer.com/)
+- **Flocus** overlaps most directly with a polished timer, coordinated themes, priorities, stats, and layered audio. Its published imagery presents these as a cohesive in-session workspace. LifeCanvas has a more editorial visual style and can make its focus-to-personal-goal workflow clearer to distinguish itself. [Flocus](https://flocus.com/)
+- **LifeAt** presents motion scenery, audio, planners, and co-working as one immersive work environment. LifeCanvas has a lighter static first load and fewer setup commitments. Its eight scenes offer less variety and immersion than the LifeAt catalog described publicly. [LifeAt](https://lifeat.io/)
+- **Momentum** uses the browser new-tab habit and a daily goal to make the home screen recurring. LifeCanvas's Today screen is useful when intentionally opened, so its strongest repeat hook is progress on a chosen goal rather than ambient browsing frequency. [Momentum](https://momentumdash.com/)
+- **Pomofocus** keeps a timed task workflow narrow and reports estimated completion, templates, and intervals. It is the benchmark for time-to-start. LifeCanvas competes on mood, flexible time modes, and long-range context. It should preserve a one-action default start and reduce the effort of optional setup. [Pomofocus](https://pomofocus.io/)
+
+## Completed improvements
+
+- Put keyboard-accessible session settings and ambient sound shortcuts above the Focus Studio timer. Starting a default session still takes one action.
+- Put playback errors and silent-mix feedback beside the audio controls.
+- Moved focus to the saved countdown card after creation or editing so mobile users can see and act on it immediately.
+- Routed ambient mixer and brown-noise search entries to the mixer and opened the life-in-weeks search entry in its matching view.
+- Bounded shared URL fragments before parsing and added end-to-end coverage for the shortcuts and search-to-tool handoffs.
+
+## Engineering and security review
+
+The browser owns personal data. A static host supplies app files. The reviewed surfaces included URL query and fragment parsing, backup import, persistence and sync, exports, app routing, native audio, asset generation, the lockfile and CI, and the deploy header template. Shared countdowns are parsed as data, require explicit title/date disclosure, and are rendered as text. Backups are size-bounded and validated before replacement. The release host must still be checked for the headers in `public/_headers`.
+
+Maintenance risks are the size of the Focus and Retention components, per-origin workspace storage, and a shared origin-local timer preference across tabs. Timer records use stable IDs to prevent double counting, while simultaneous sessions configured in two tabs can still contend for timer preferences. Larger workspaces may make whole-workspace persistence and sorting more noticeable. Prioritize small domain boundaries when making related changes. Current cross-browser automation does not emulate OS notification delivery, audio interruptions, or lock-screen behavior.
+
+## SEO and cost
+
+The public pages group around timers, sound, countdowns, and calendar intent. The useful differentiator is a working handoff into the named tool. Search descriptions avoid productivity or health guarantees, and the duration pages offer different planning examples with working presets. Keep the pages on launch, then use query and engagement evidence to consolidate any duration pages that attract the same audience. Use a real HTTPS origin for production. Preview output suppresses indexing and omits the sitemap.
+
+Recommend **Cloudflare Pages Free** with Node 24, `npm run build`, and `dist/` as output. Estimated hosting, database, authentication, audio delivery, and background jobs cost **$0 per month** for this static MVP on that plan. No database or server workers are required. A free `pages.dev` address avoids registration costs. Domain renewal, labor, and optional instrumentation are separate and unbudgeted. The provider currently lists 500 free builds per month and free static requests. [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/) · [Static asset pricing](https://developers.cloudflare.com/pages/functions/pricing/)
+
+## Production launch checklist
+
+- [ ] Complete owner review on the restricted preview. Confirm the production host and HTTPS origin, public-release approval, and the separate PR merge decision.
+- [ ] Check iOS Safari and Android Chrome on hardware for timer recovery through screen lock and backgrounding, native date inputs, audio interruption, and fullscreen behavior.
+- [ ] Run keyboard, zoom and screen-reader smoke checks with representative devices. Audition the six sound layers on headphones and phone speakers.
+- [ ] Confirm which image-generation account terms apply and obtain release sign-off for commercial distribution. Asset provenance and bundled notices are in [the manifest](ASSETS.md).
+- [ ] Re-run CI on the release SHA. Build production with the approved `SITE_URL` and keep the previous artifact for rollback.
+- [ ] Confirm HTTPS, headers, caching, canonical URLs, sitemap, robots rules, share cards, and direct route loads on the chosen host.
+- [ ] Run a complete timer, goal, countdown share, export, and restore using disposable data on the final origin.
+- [ ] Measure initial real-user performance and search indexing after launch. Review return behavior before introducing analytics, premium plans, or additional features.
+
+## Test results
+
+The review build passed TypeScript and Vite production compilation, 17 unit and IndexedDB integration tests, three SEO integration tests, and 14 committed Chromium browser scenarios plus a temporary review capture scenario. The review capture completed 16 route and viewport checks with no horizontal overflow or Axe WCAG A/AA rule violations in the scanned states. The dependency audit reported zero known advisories at the time of review. The preceding PR head also passed CI in Chromium, Firefox, and WebKit.

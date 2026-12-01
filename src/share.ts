@@ -25,7 +25,9 @@ export function configurationUrl(
 }
 
 export function readConfiguration(key: string): unknown {
-  const value = new URLSearchParams(window.location.hash.slice(1)).get(key);
+  const fragment = window.location.hash;
+  if (fragment.length > 16_000) return null;
+  const value = new URLSearchParams(fragment.slice(1)).get(key);
   if (!value || value.length > 2000) return null;
   try {
     return JSON.parse(value) as unknown;

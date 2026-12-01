@@ -104,3 +104,24 @@ test("starts native ambient audio and controls the scene presentation", async ({
     ).toBeVisible();
   }
 });
+
+test("surfaces Focus settings and opens the mixer from its utility page", async ({
+  page,
+}) => {
+  await page.goto("/focus/");
+  await page.getByRole("button", { name: "Session settings" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Session settings" }),
+  ).toBeFocused();
+  await page
+    .getByRole("button", { name: "Ambient sounds", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Ambient sounds" }),
+  ).toBeFocused();
+  await page.goto("/tools/ambient-sound-mixer/");
+  await page.getByRole("link", { name: "Open the sound mixer" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Ambient sounds" }),
+  ).toBeFocused();
+});

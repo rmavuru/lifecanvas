@@ -557,3 +557,15 @@
       var(--scene-shade), var(--scene-image-mobile, var(--scene-image));
   }
 }
+
+.lc-focus-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.lc-focus .lc-focus-audio-notice {
+  color: var(--focus-muted);
+  margin-block: 0.7rem;
+}

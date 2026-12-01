@@ -25,3 +25,9 @@ The following files are served from `public/environments/`. Verify visual qualit
 When adding third-party media, record its filename, author, original source, license and version, and any required attribution. Keep a copy of the applicable license for redistributed files. Obtain any required permission before publication.
 
 The mobile default scene and files under `public/environments/thumbnails/` are crops and resizes of the same generated environments.
+
+## Release provenance review
+
+The eight scenes were generated for LifeCanvas in this workspace. The mobile crop, thumbnails, and social card are derivatives of those scenes. The icon is project-authored. All six ambient layers are synthesized in `src/ambient.ts`; there are no third-party recordings or audio files in the static asset tree. The Inter and Fraunces OFL notices are bundled alongside the application.
+
+OpenAI's individual Terms of Use and Services Agreement describe ownership of output as between the parties, subject to applicable law and the stated terms. This records the source and conditions. The publishing owner should confirm the account agreement that governed generation and sign off before commercial release. [Individual terms](https://openai.com/policies/terms-of-use/) · [Services agreement](https://openai.com/policies/services-agreement/)

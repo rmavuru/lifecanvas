@@ -35,3 +35,8 @@
 ## Release follow-up
 
 - Added `npm run test:seo` to CI. Three integration tests generate isolated production and preview artifacts and cover metadata, all 18 sitemap entries, internal link destinations, and invalid origins.
+
+## Independent product review
+
+- Reviewed eight surfaces at desktop and mobile widths and captured 16 screenshots. Added direct settings and sound access, nearby audio status, countdown save focus, and better search landing handoffs.
+- Reviewed asset provenance and competitor documentation. Findings, a free hosting estimate, and the launch checklist are in [the evaluation](EVALUATION.md).

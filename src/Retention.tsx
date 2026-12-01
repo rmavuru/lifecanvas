@@ -951,7 +951,11 @@ function TimeGrid({
 
 function Visualizer({ profile, onProfileChange }: RetentionProps) {
   const now = useNow(30_000);
-  const [view, setView] = useState<"year" | "weeks">("year");
+  const [view, setView] = useState<"year" | "weeks">(() =>
+    new URLSearchParams(window.location.search).get("view") === "weeks"
+      ? "weeks"
+      : "year",
+  );
   const birthDate = civilDate(profile.birthDate);
   const currentYear = now.getFullYear();
   const first = new Date(currentYear, 0, 1);

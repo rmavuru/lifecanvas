@@ -75,6 +75,7 @@ export function Countdown({
   const [notice, setNotice] = useState("");
   const [savingShared, setSavingShared] = useState(false);
   const [formError, setFormError] = useState("");
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [kind, setKind] = useState(() => {
     const type = new URLSearchParams(window.location.search).get("type") ?? "";
     return (
@@ -123,6 +124,7 @@ export function Countdown({
         ? current.map((item) => (item.id === editId ? updated : item))
         : [...current, updated],
     );
+    setSavedId(updated.id);
     if (editId === shareId) {
       setShareLink("");
       setNotice("");
@@ -202,7 +204,21 @@ export function Countdown({
         <p className="lc-countdown-date">
           <time dateTime={event.date}>{displayDate}</time>
         </p>
-        <h3>{event.title}</h3>
+        <h3
+          tabIndex={-1}
+          ref={
+            event.id === savedId
+              ? (heading) => {
+                  if (heading) {
+                    heading.focus();
+                    setSavedId(null);
+                  }
+                }
+              : undefined
+          }
+        >
+          {event.title}
+        </h3>
         {target > now ? (
           <dl className="lc-countdown-time" style={{ color: accent }}>
             {timeLeft(event.date, now).map(({ label, value }) => (

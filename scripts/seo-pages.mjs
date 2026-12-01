@@ -200,7 +200,7 @@ export const pages = [
     title: "Brown noise for focus",
     description:
       "Try a low, steady ambient sound and adjust its volume in your browser.",
-    path: "/focus/?sound=brown",
+    path: "/focus/?sound=brown&panel=sounds",
     action: "Open brown noise",
     sections: [
       [
@@ -218,7 +218,7 @@ export const pages = [
     title: "Ambient sound mixer",
     description:
       "Mix rain, ocean, fireplace, forest, brown noise and café sounds at independent levels.",
-    path: "/focus/",
+    path: "/focus/?panel=sounds",
     action: "Open the sound mixer",
     sections: [
       [
@@ -290,8 +290,8 @@ export const pages = [
     title: "Life in weeks calendar",
     description:
       "See your age and a planning horizon on a grid of weeks, with dates stored in your browser.",
-    path: "/visualizer/",
-    action: "Open Life Visualizer",
+    path: "/visualizer/?view=weeks",
+    action: "Open the life-in-weeks calendar",
     sections: [
       [
         "Pick a planning horizon",
