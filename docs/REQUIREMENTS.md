@@ -1,0 +1,20 @@
+# Product requirements
+
+A visitor can immediately use the utility they came for. Personalization should deepen the experience without introducing an account or cloud dependency.
+
+| Experience           | Requirements                                                                                                                                                                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Focus Studio         | Shared countdown, stopwatch, and Pomodoro engine. Configurable work and break lengths, intention, presets, category, optional goal, start, pause, resume, reset, skip, fullscreen, minimal mode, completion cue, and history. Persist active timer state and recover after reload. |
+| Environments         | Misty Forest, Rainy Cafe, Ocean Escape, Zen Garden, Winter Cabin, Grand Library, Tokyo Nights, and Alpine Retreat. Keep active-session text readable and use documented, commercially suitable assets.                                                                             |
+| Ambient Sound Studio | Rain, ocean, fireplace, forest, brown noise, and café layers. Independent controls, master volume, mute, and presets. Start playback from a user gesture.                                                                                                                          |
+| Daily Dashboard      | Local time and date, greeting, day/week/year progress, three daily priorities, upcoming milestones, a focus shortcut, and today's intentional time.                                                                                                                                |
+| Life Investments     | Create and edit hour-based goals, credit a completed session to a chosen goal, and show progress, history, summaries, activity breakdown, heatmap, and milestones.                                                                                                                 |
+| Life Visualizer      | Year grid, age and life in weeks, milestone timeline, and custom horizons. Display life expectancy as an editable planning assumption.                                                                                                                                             |
+| Countdown Studio     | Create personalized, persistent event countdowns and choose whether to share their configurations. Clearly indicate which fields travel in a link.                                                                                                                                 |
+| Sharing              | Generate selected cards and shareable configurations client-side. Use subtle branding and explicit user interaction for publishing or copying personal fields.                                                                                                                     |
+| Data controls        | Export, validate and import a backup, and delete local LifeCanvas data. Explain where data lives and what can cause loss.                                                                                                                                                          |
+| Discovery            | Serve crawlable, useful landing pages for distinct intents, with relevant in-app entry points, canonical URLs, Open Graph data, internal links, sitemap, and robots rules.                                                                                                         |
+
+## Constraints
+
+Initial release operates with static hosting and browser storage. Accounts, payments, advertising, remote media storage, live social features, and cloud synchronization are deferred. Pricing, traffic, and revenue remain hypotheses until measured.
