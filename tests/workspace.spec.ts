@@ -1,0 +1,225 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("recovers a running countdown and records it only once", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/focus/?minutes=1");
+  await expect(page.getByRole("timer")).toHaveText("01:00");
+  await page.getByLabel("Intention").fill("Read a chapter");
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await page.clock.fastForward(12000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  const paused = await page.getByRole("timer").textContent();
+  await page.clock.fastForward(15000);
+  await expect(page.getByRole("timer")).toHaveText(paused!);
+  await page.getByRole("button", { name: "Resume" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.clock.fastForward(60000);
+  await expect(
+    page.getByText("Read a chapter", { exact: true }).last(),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Read a chapter" }),
+  ).toHaveCount(1);
+});
+
+test("links a completed session to an investment and updates Today", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/investments/");
+  await page.getByRole("button", { name: "New goal" }).click();
+  await page.getByLabel("Goal name").fill("Read 100 hours");
+  await page.getByLabel("Target hours").fill("100");
+  await page.getByRole("button", { name: "Save goal" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Read 100 hours" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Focus Studio" }).click();
+  await page.getByLabel("Work minutes").fill("1");
+  await page
+    .getByLabel("Life Investment")
+    .selectOption({ label: "Read 100 hours" });
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.clock.fastForward(61000);
+  await expect(
+    page.getByRole("button", { name: "Save achievement card" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Life Investments" }).click();
+  await expect(
+    page.getByRole("button", { name: "Save progress card" }),
+  ).toBeVisible();
+});
+
+test("creates, shares and persists a countdown", async ({ page }) => {
+  await page.goto("/countdown/");
+  await page.getByLabel("Event title").fill("Summer trip");
+  await page.getByLabel("Date and time").fill("2030-07-01T09:30");
+  await page
+    .getByRole("button", { name: "Create countdown", exact: true })
+    .click();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Summer trip" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(page.getByLabel("Share link")).toHaveCount(0);
+  const cardDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download card" }).click();
+  expect((await cardDownload).suggestedFilename()).toBe("lifecanvas-card.png");
+  await page
+    .getByRole("button", { name: "Include event details and copy link" })
+    .click();
+  const link = await page.getByLabel("Share link").inputValue();
+  const recipient = await page.context().browser()!.newPage();
+  try {
+    await recipient.goto(link);
+    await expect(
+      recipient.getByRole("heading", { name: "Shared countdown" }),
+    ).toBeVisible();
+    await expect(
+      recipient.getByRole("heading", { name: "Summer trip" }),
+    ).toBeVisible();
+    await recipient
+      .getByRole("button", { name: "Save countdown", exact: true })
+      .click();
+    await expect(
+      recipient.getByRole("heading", { name: "Shared countdown" }),
+    ).toHaveCount(0);
+    await recipient.reload();
+    await expect(
+      recipient.getByRole("heading", { name: "Summer trip" }),
+    ).toBeVisible();
+  } finally {
+    await recipient.close();
+  }
+});
+
+test("exports, deletes and restores local profile data", async ({ page }) => {
+  await page.goto("/today/");
+  await page.getByLabel("Your name").fill("Alex");
+  await page.getByRole("link", { name: "Settings" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export backup" }).click();
+  const path = await (await download).path();
+  await page.getByRole("button", { name: "Delete all local data" }).click();
+  await page.getByRole("button", { name: "Confirm deletion" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "LifeCanvas data cleared on this device.",
+  );
+  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await expect(page.getByLabel("Your name")).toHaveValue("");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.locator('input[type="file"]').setInputFiles(path!);
+  await page.getByRole("button", { name: "Replace workspace" }).click();
+  await expect(page.getByRole("status")).toHaveText("Workspace restored.");
+  await page.goto("/today/");
+  await expect(page.getByLabel("Your name")).toHaveValue("Alex");
+});
+
+test("mobile navigation, layout and core accessibility", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Focus Studio" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.screenshot({
+    path: testInfo.outputPath("focus-mobile.png"),
+    fullPage: true,
+  });
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("link", { name: "Life Visualizer" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Life Visualizer" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Life in weeks" }).click();
+  await page.getByLabel("Birth date").fill("1995-06-05");
+  await expect(
+    page.getByRole("img", { name: /completed weeks/ }),
+  ).toBeVisible();
+});
+
+test("renders SEO tool pages without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    const result = await page.goto(baseURL + "/tools/");
+    expect(result?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /tools/i,
+    );
+    await page
+      .getByRole("link", { name: "Pomodoro timer", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Pomodoro timer", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open a Pomodoro timer" }),
+    ).toHaveAttribute("href", "/focus/?mode=pomodoro");
+  } finally {
+    await page.close();
+  }
+});
+
+test("desktop and tablet layouts stay usable in light and dark themes", async ({
+  page,
+}, testInfo) => {
+  const pages = [
+    "/focus/",
+    "/today/",
+    "/investments/",
+    "/visualizer/",
+    "/countdown/",
+    "/settings/",
+  ];
+  for (const width of [1440, 800]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const route of pages) {
+      await page.goto(route);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        route,
+      ).toBeLessThanOrEqual(width);
+      if (
+        width === 1440 &&
+        ["/focus/", "/today/", "/investments/"].includes(route)
+      ) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: testInfo.outputPath(route.split("/")[1] + "-desktop.png"),
+        });
+      }
+    }
+  }
+  await page.getByLabel("Color theme").selectOption("dark");
+  await page.getByRole("link", { name: "Focus Studio" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+});

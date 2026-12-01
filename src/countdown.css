@@ -1,0 +1,106 @@
+.lc-countdown {
+  display: grid;
+  gap: 2rem;
+}
+.lc-countdown h2 {
+  margin: 0 0 1rem;
+}
+.lc-countdown-editor {
+  max-width: 48rem;
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.lc-countdown-editor form,
+.lc-countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.lc-countdown-field {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.lc-countdown-field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  color: inherit;
+  background: transparent;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.65rem;
+  font: inherit;
+}
+.lc-countdown-field small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.lc-countdown-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  grid-column: 1 / -1;
+}
+.lc-countdown-actions button {
+  border: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  padding: 0.55rem 0.85rem;
+  border-radius: 999px;
+  font: inherit;
+  cursor: pointer;
+}
+.lc-countdown-actions button:hover {
+  opacity: 0.8;
+}
+.lc-countdown-actions .lc-countdown-primary {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.lc-countdown-card {
+  color: #fffaf2;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border-radius: 1rem;
+  border: 1px solid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lc-countdown-card h3 {
+  margin: 0.4rem 0 0.8rem;
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+}
+.lc-countdown-card :focus-visible {
+  outline-color: #fffaf2;
+}
+.lc-countdown-card input {
+  border-color: #fffaf2;
+}
+.lc-countdown-date {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.lc-countdown-time {
+  margin: 0 0 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.lc-countdown-time div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.lc-countdown-time dt {
+  font-size: 0.875rem;
+}
+.lc-countdown-time dd {
+  margin: 0;
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+}
+.lc-countdown-share {
+  margin-top: 1.2rem;
+}

@@ -1,0 +1,136 @@
+:root {
+  color-scheme: light;
+  background: #f6f5ee;
+  color: #1c2b25;
+  font-family: system-ui, sans-serif;
+  line-height: 1.65;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: #1d5140;
+  text-underline-offset: 0.2em;
+}
+a:focus-visible {
+  outline: 2px solid #1d5140;
+  outline-offset: 4px;
+}
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  transform: translateY(-180%);
+  z-index: 10;
+  padding: 0.65rem;
+  background: #fff;
+}
+.skip:focus {
+  transform: none;
+}
+.site-header,
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.5rem;
+  padding: 1rem max(1.25rem, calc((100vw - 72rem) / 2));
+}
+.site-header {
+  align-items: center;
+  border-bottom: 1px solid #d7ddd2;
+}
+.site-header nav {
+  display: flex;
+  gap: clamp(0.7rem, 3vw, 1.5rem);
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  font:
+    600 1.35rem Georgia,
+    serif;
+}
+main {
+  min-height: 70vh;
+  width: min(100% - 2.5rem, 65rem);
+  margin: 0 auto;
+}
+.hero {
+  margin: 0 0 clamp(2rem, 7vw, 4.5rem);
+  padding: clamp(3rem, 8vw, 6rem) 0 0;
+  max-width: 52rem;
+}
+.hero h1 {
+  margin: 0;
+  font:
+    400 clamp(2.65rem, 7vw, 5.5rem) / 1.05 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+}
+.hero p {
+  max-width: 38rem;
+  font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+  color: #4a5c51;
+  margin: 1rem 0 1.5rem;
+}
+.action {
+  display: inline-block;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background: #1d5140;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+}
+.action:hover {
+  background: #193e33;
+}
+.guide {
+  max-width: 45rem;
+}
+.guide section {
+  border-top: 1px solid #d7ddd2;
+  padding-block: 1.25rem;
+}
+h2 {
+  margin: 0 0 0.35rem;
+  font:
+    400 1.5rem / 1.2 Georgia,
+    serif;
+}
+p {
+  margin: 0;
+}
+.tools-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1px;
+  border: 1px solid #d7ddd2;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  background: #d7ddd2;
+}
+.tools-list article {
+  padding: 1.25rem;
+  background: #fcfbf5;
+}
+.related {
+  margin: 2rem 0;
+}
+.related ul {
+  padding-left: 1.1rem;
+}
+.site-footer {
+  margin-top: clamp(2.5rem, 8vw, 6rem);
+  border-top: 1px solid #d7ddd2;
+  color: #4a5c51;
+  font-size: 0.9rem;
+}
