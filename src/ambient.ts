@@ -91,9 +91,25 @@ export class AmbientMixer {
       this.master.connect(compressor);
       compressor.connect(this.context.destination);
     }
-    await this.context.resume();
-    if (this.context.state !== "running")
-      throw new Error("Audio did not start.");
+    const context = this.context;
+    let timeout: number | undefined;
+    try {
+      await Promise.race([
+        context.resume(),
+        new Promise<never>((_, reject) => {
+          timeout = window.setTimeout(
+            () => reject(new Error("Audio did not start.")),
+            4000,
+          );
+        }),
+      ]);
+      if (context.state !== "running") throw new Error("Audio did not start.");
+    } catch (error) {
+      if (this.context === context) this.close();
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
+    }
   }
 
   setLevels(levels: Levels, masterVolume: number) {

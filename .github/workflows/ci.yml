@@ -37,6 +37,13 @@ jobs:
       - run: npx playwright install --with-deps "$LIFECANVAS_BROWSER"
         env:
           LIFECANVAS_BROWSER: ${{ matrix.browser }}
+      - name: Provide an audio output for Firefox
+        if: matrix.browser == 'firefox'
+        run: |
+          command -v pulseaudio || sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=lifecanvas
+          pactl set-default-sink lifecanvas
       - run: npm run test:e2e
         env:
           LIFECANVAS_BROWSER: ${{ matrix.browser }}

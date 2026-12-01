@@ -140,6 +140,7 @@ test("mobile navigation, layout and core accessibility", async ({
   expect(
     (
       await new AxeBuilder({ page })
+        .setLegacyMode()
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze()
     ).violations,
@@ -218,6 +219,7 @@ test("desktop and tablet layouts stay usable in light and dark themes", async ({
   expect(
     (
       await new AxeBuilder({ page })
+        .setLegacyMode()
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze()
     ).violations,

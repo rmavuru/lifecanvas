@@ -123,13 +123,14 @@ input[type="checkbox"] {
 }
 .skip-link {
   position: fixed;
-  transform: translateY(-150%);
+  inset: 0 auto auto 0;
+  clip-path: inset(50%);
   z-index: 20;
   padding: 1rem;
   background: var(--surface);
 }
 .skip-link:focus {
-  transform: none;
+  clip-path: none;
 }
 .app-shell {
   display: grid;
