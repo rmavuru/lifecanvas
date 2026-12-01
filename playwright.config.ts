@@ -5,6 +5,7 @@ const browser = process.env.LIFECANVAS_BROWSER;
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
+  reporter: process.env.GITHUB_ACTIONS ? [["list"], ["github"]] : "list",
   use: { baseURL: "http://127.0.0.1:4173", trace: "retain-on-failure" },
   projects: [
     {
