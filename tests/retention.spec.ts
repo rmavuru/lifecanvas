@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import AxeBuilder from "@axe-core/playwright";
+import { checkAccessibility } from "./accessibility";
 import { expect, test } from "@playwright/test";
 
 test("persists daily priorities and adds milestones to the timeline", async ({
@@ -47,6 +47,7 @@ test("edits an investment target and persists the new value", async ({
 
 test("downloads a planning poster and renders the grid on a dark mobile screen", async ({
   page,
+  browserName,
 }, testInfo) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ colorScheme: "dark" });
@@ -72,11 +73,7 @@ test("downloads a planning poster and renders the grid on a dark mobile screen",
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
-  const audit = await new AxeBuilder({ page })
-    .setLegacyMode()
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
-  expect(audit.violations).toEqual([]);
+  await checkAccessibility(page, browserName);
   await page.screenshot({
     path: testInfo.outputPath("life-weeks-mobile.png"),
     fullPage: true,

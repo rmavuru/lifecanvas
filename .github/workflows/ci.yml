@@ -22,10 +22,11 @@ jobs:
   browsers:
     name: Browser tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: [chromium, firefox]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -47,3 +48,21 @@ jobs:
       - run: npm run test:e2e
         env:
           LIFECANVAS_BROWSER: ${{ matrix.browser }}
+  webkit:
+    name: Browser tests (webkit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      # Match @playwright/test in package-lock.json.
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    env:
+      LIFECANVAS_BROWSER: webkit
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:e2e

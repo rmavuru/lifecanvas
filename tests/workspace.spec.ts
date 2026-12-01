@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import { checkAccessibility } from "./accessibility";
 import { expect, test } from "@playwright/test";
 
 test("recovers a running countdown and records it only once", async ({
@@ -124,6 +124,7 @@ test("exports, deletes and restores local profile data", async ({ page }) => {
 
 test("mobile navigation, layout and core accessibility", async ({
   page,
+  browserName,
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -137,14 +138,7 @@ test("mobile navigation, layout and core accessibility", async ({
     path: testInfo.outputPath("focus-mobile.png"),
     fullPage: true,
   });
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .setLegacyMode()
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
+  await checkAccessibility(page, browserName);
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Life Visualizer" }).click();
   await expect(
@@ -184,6 +178,7 @@ test("renders SEO tool pages without JavaScript", async ({
 
 test("desktop and tablet layouts stay usable in light and dark themes", async ({
   page,
+  browserName,
 }, testInfo) => {
   const pages = [
     "/focus/",
@@ -216,12 +211,5 @@ test("desktop and tablet layouts stay usable in light and dark themes", async ({
   await page.getByLabel("Color theme").selectOption("dark");
   await page.getByRole("link", { name: "Focus Studio" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .setLegacyMode()
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
+  await checkAccessibility(page, browserName);
 });
