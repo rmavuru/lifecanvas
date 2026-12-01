@@ -26,8 +26,8 @@
 
 ## Milestone 4 · Release verification
 
-- `TZ=America/New_York npm test` passed 17 tests across timer, calendar, countdown, backup validation, and IndexedDB behavior. The Chromium Playwright suite passed all 12 journeys on the optimized build.
-- Reviewed actual Chromium screenshots at 390 px and 1440 px. Layout checks covered the six workspace routes at 800 px and 1440 px. Axe WCAG A/AA scans covered Focus in both themes and the dark mobile life-weeks view.
+- `TZ=America/New_York npm test` passed 17 tests across timer, calendar, countdown, backup validation, and IndexedDB behavior. The optimized app passed all 12 journeys in local Chromium and in the Firefox and WebKit CI jobs. The same tests cover each engine. Axe scans run in Chromium because the Firefox runner crashed inside Axe.
+- Reviewed actual Chromium screenshots at 390 px and 1440 px. Layout checks covered the six workspace routes at 320 px, 800 px and 1440 px. A separate 320 px keyboard check verified the skip link and timer start and pause with reduced motion enabled. Axe WCAG A/AA scans covered Focus in both themes and the dark mobile life-weeks view.
 - Reviewed shared links, backup validation, session replay, local data privacy, WebP and font provenance, and response headers for a compatible static host.
 - Split secondary routes into on-demand bundles and resized scene images. In two local 390 px Chromium samples with 4× CPU slowdown, 1.6 Mbps downstream and 85 ms added latency, transfer fell from 716 to 263 KiB and LCP from 4.89 to 2.05 seconds. CLS was 0.001 in both samples. The final page made zero off-origin requests.
 - Continue with the remaining release gates in the [readiness report](READINESS.md). Public deployment requires owner approval.
