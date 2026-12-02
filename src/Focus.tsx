@@ -273,6 +273,7 @@ export function Focus({
   sessions,
   goals,
   onSession,
+  onHiddenCompletion,
   onImmersiveChange,
   goalRequest,
   visible = true,
@@ -281,6 +282,7 @@ export function Focus({
   sessions: FocusRecord[];
   goals: Goal[];
   onSession: (session: FocusRecord) => Promise<boolean>;
+  onHiddenCompletion?: (title: string) => void;
   onImmersiveChange?: (immersive: boolean) => void;
   goalRequest?: { id: string; key: number };
   visible?: boolean;
@@ -575,6 +577,7 @@ export function Focus({
     const title =
       timer.phase === "break" ? "Break complete" : "Focus session complete";
     setNotice(title);
+    if (!visible) onHiddenCompletion?.(title);
     setPreferences((current) =>
       current.timer.id === timer.id
         ? {
@@ -605,6 +608,7 @@ export function Focus({
     visible,
     preferences.mute,
     preferences.chimeVolume,
+    onHiddenCompletion,
   ]);
 
   useEffect(() => {

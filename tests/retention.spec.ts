@@ -10,16 +10,10 @@ test("persists daily priorities and adds milestones to the timeline", async ({
   await page
     .getByRole("textbox", { name: "Priority 1", exact: true })
     .fill("Plan the next chapter");
-  await page.getByRole("button", { name: "Add milestone" }).click();
-  await page.getByLabel("Milestone name").fill("Launch a reading club");
-  await page.getByLabel("Milestone date").fill("2090-03-19");
-  await page.getByRole("button", { name: "Save milestone" }).click();
-  await expect(page.getByText("Launch a reading club")).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("textbox", { name: "Priority 1", exact: true }),
   ).toHaveValue("Plan the next chapter");
-  await expect(page.getByText("Launch a reading club")).toBeVisible();
   await checkAccessibility(page, browserName);
   await page.screenshot({
     path: testInfo.outputPath("today-desktop.png"),
@@ -29,6 +23,15 @@ test("persists daily priorities and adds milestones to the timeline", async ({
   await expect(
     page.getByRole("heading", { name: "Your story is still being written." }),
   ).toBeVisible();
+  const editing = page.getByRole("button", {
+    name: "Edit chapters and milestones",
+  });
+  await editing.click();
+  await page.getByRole("button", { name: "Add milestone" }).click();
+  await page.getByLabel("Milestone name").fill("Launch a reading club");
+  await page.getByLabel("Milestone date").fill("2090-03-19");
+  await page.getByRole("button", { name: "Save milestone" }).click();
+  await editing.click();
   await expect(page.getByText("Launch a reading club")).toBeVisible();
 });
 

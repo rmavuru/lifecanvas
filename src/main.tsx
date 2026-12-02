@@ -111,6 +111,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusKey, setFocusKey] = useState(0);
   const [immersive, setImmersive] = useState(false);
+  const [hiddenCompletion, setHiddenCompletion] = useState("");
   const [goalRequest, setGoalRequest] = useState<{ id: string; key: number }>();
   const goalRequestSequence = useRef(0);
   const { workspace, ready, storageError, update } = useWorkspace();
@@ -155,6 +156,7 @@ function App() {
     )
       return;
     event?.preventDefault();
+    if (next === "focus") setHiddenCompletion("");
     if (next !== page) {
       history.pushState(null, "", hrefFor(next));
       setPage(next);
@@ -242,7 +244,7 @@ function App() {
             >
               <SettingsIcon size={19} aria-hidden="true" /> Settings
             </a>
-            <p className="side-signature">Your day. Your time. Your life.</p>
+            <p className="side-signature">{brand.tagline}</p>
           </div>
         </div>
         <nav className="mobile-nav" aria-label="Quick navigation">
@@ -288,6 +290,20 @@ function App() {
         ref={main}
         inert={menuOpen}
       >
+        {page !== "focus" && hiddenCompletion && (
+          <div className="workspace-session-notice">
+            <span role="status">{hiddenCompletion}</span>
+            <a
+              href={hrefFor("focus")}
+              onClick={(event) => navigate("focus", event)}
+            >
+              Open Focus Studio
+            </a>
+            <button type="button" onClick={() => setHiddenCompletion("")}>
+              Dismiss
+            </button>
+          </div>
+        )}
         {storageError && (
           <div className="storage-warning" role="alert">
             {brand.name} couldn’t save to this browser. Keep this tab open and
@@ -306,6 +322,7 @@ function App() {
                 sessions={workspace.sessions}
                 goals={workspace.goals}
                 onSession={saveSession}
+                onHiddenCompletion={setHiddenCompletion}
                 onImmersiveChange={setImmersive}
                 visible={page === "focus"}
                 wisdom={workspace.profile.wisdom}

@@ -547,3 +547,21 @@ input[type="checkbox"] {
 .app-shell[data-page="focus"] .side-panel :focus-visible {
   outline-color: #d5f1d5;
 }
+
+.workspace-session-notice {
+  align-items: center;
+  background: var(--accent-soft);
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  padding: 8px 16px;
+}
+
+.workspace-session-notice span {
+  font-weight: 650;
+}
+
+.workspace-session-notice button {
+  margin-inline-start: auto;
+}

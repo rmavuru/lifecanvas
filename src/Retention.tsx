@@ -191,20 +191,16 @@ function Milestones({
   items,
   onChange,
   today,
-  upcomingOnly = false,
 }: {
   items: Profile["milestones"];
   onChange: Change<Profile["milestones"]>;
   today: Date;
-  upcomingOnly?: boolean;
 }) {
   const [draft, setDraft] = useState({ id: "", title: "", date: "" });
   const [editing, setEditing] = useState(false);
   const headingId = useId();
   const [error, setError] = useState("");
-  const sorted = [...items]
-    .filter((item) => !upcomingOnly || item.date >= localDate(today))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -230,9 +226,7 @@ function Milestones({
   return (
     <section className="retention-panel" aria-labelledby={headingId}>
       <div className="retention-panel-heading">
-        <h2 id={headingId}>
-          {upcomingOnly ? "Upcoming milestones" : "Milestone timeline"}
-        </h2>
+        <h2 id={headingId}>Milestone timeline</h2>
         {!editing && (
           <button
             type="button"
@@ -677,17 +671,6 @@ function Dashboard({
               : "No focus time recorded this week."}
           </p>
         </section>
-        <Milestones
-          items={profile.milestones}
-          onChange={(update) =>
-            onProfileChange((current) => ({
-              ...current,
-              milestones: update(current.milestones),
-            }))
-          }
-          today={today}
-          upcomingOnly
-        />
         <section className="retention-panel">
           <h2>Personalize your greeting</h2>
           <label className="retention-inline-label">

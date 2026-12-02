@@ -178,7 +178,8 @@
 }
 
 .lc-focus-center {
-  width: min(100%, 850px);
+  min-width: 0;
+  width: 100%;
 }
 
 .lc-focus-modebar {
@@ -955,6 +956,7 @@
   --scene-accent: #d5e5c3;
   --scene-paper: #f0f4e8;
   --timer-size: 15vw;
+  --timer-height-cap: 55svh;
 }
 
 .lc-focus-scene[data-scene="rainy-cafe"] {
@@ -1019,7 +1021,7 @@
 }
 
 .lc-focus-scene[data-presentation="minimal"] {
-  --timer-size: 21vw;
+  --timer-size: 22vw;
 }
 .lc-focus-scene[data-presentation="fullscreen"] {
   --timer-size: 31.5vw;
@@ -1038,7 +1040,11 @@
 }
 
 .lc-focus-scene[data-timer-font] .lc-focus-timer {
-  font-size: min(calc(var(--timer-size) * var(--timer-scale, 1)), 35vw, 55svh);
+  font-size: min(
+    calc(var(--timer-size) * var(--timer-scale, 1)),
+    35vw,
+    var(--timer-height-cap)
+  );
   white-space: nowrap;
 }
 
@@ -1046,7 +1052,7 @@
   font-size: min(
     calc(var(--timer-size) * 0.64 * var(--timer-scale, 1)),
     23vw,
-    55svh
+    var(--timer-height-cap)
   );
 }
 
@@ -1063,8 +1069,8 @@
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
-  .lc-focus-scene[data-timer-font] .lc-focus-timer {
-    max-height: 40svh;
+  .lc-focus-scene {
+    --timer-height-cap: 33svh;
   }
 
   .lc-focus-scene:has(.lc-focus-completion) .lc-focus-timer {
