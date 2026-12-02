@@ -9,10 +9,16 @@ export interface FocusRecord {
   intention?: string;
   source?: "manual";
 }
+export interface GoalRoutineSettings {
+  minutes: number;
+  sessionsPerWeek: number;
+}
+
 export interface Goal {
   id: string;
   title: string;
   targetHours: number;
+  routine?: GoalRoutineSettings;
   createdAt: number;
 }
 export const countdownOccasions = [
@@ -157,7 +163,13 @@ export function parseBackup(input: unknown): Workspace {
       (g) =>
         string(g.title) &&
         number(g.targetHours, 0.01, 100000) &&
-        timestamp(g.createdAt),
+        timestamp(g.createdAt) &&
+        (g.routine === undefined ||
+          (record(g.routine) &&
+            number(g.routine.minutes, 1, 180) &&
+            Number.isInteger(g.routine.minutes) &&
+            number(g.routine.sessionsPerWeek, 1, 168) &&
+            Number.isInteger(g.routine.sessionsPerWeek))),
     ) ||
     !list(
       w.events,

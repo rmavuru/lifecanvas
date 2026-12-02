@@ -21,7 +21,7 @@ test("completed focus releases ambient audio and metronome exactly once", async 
   await expect(page.getByText("Time well spent.")).toBeVisible();
 });
 
-test("pause, route changes and reset release session audio without losing elapsed time", async ({
+test("audio survives internal navigation and closes on pause, completion and reset", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -51,11 +51,18 @@ test("pause, route changes and reset release session audio without losing elapse
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   await expect(root).toHaveAttribute("data-session-audio", "running");
   await page.getByRole("link", { name: "Today" }).click();
-  await expect(root).toHaveAttribute("data-session-audio", "closed");
+  await expect(root).toHaveAttribute("data-session-audio", "running");
+  await page.getByRole("link", { name: "Focus Studio" }).click();
+  await expect(
+    page.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible();
+  await expect(root).toHaveAttribute("data-session-audio", "running");
+  await page.getByRole("link", { name: "Today" }).click();
   await page.clock.fastForward(60_000);
   await expect(
     page.getByRole("status").filter({ hasText: "Focus session complete" }),
   ).toBeVisible();
+  await page.clock.fastForward(4000);
   await page.getByRole("link", { name: "Open Focus Studio" }).click();
   await expect(page.getByText("Time well spent.")).toBeVisible();
   await expect(root).toHaveAttribute("data-session-audio", "closed");

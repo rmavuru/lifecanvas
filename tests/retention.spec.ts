@@ -1,3 +1,4 @@
+import { fillBirthDate } from "./birth-date";
 import { readFile } from "node:fs/promises";
 import { checkAccessibility } from "./accessibility";
 import { expect, test } from "@playwright/test";
@@ -101,7 +102,7 @@ test("logs past work against a goal and starts a linked session", async ({
     .click();
   await expect(page).toHaveURL(/\/focus\//);
   await expect(
-    page.getByRole("button", { name: "Pause", exact: true }),
+    page.getByRole("button", { name: "Start focus", exact: true }),
   ).toBeVisible();
 });
 
@@ -157,7 +158,7 @@ test("downloads a planning poster and renders the grid on a dark mobile screen",
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/visualizer/");
   await page.getByRole("button", { name: "My lifetime" }).click();
-  await page.getByLabel("Birth date").fill("1995-06-05");
+  await fillBirthDate(page, "1995-06-05");
   await page.getByRole("button", { name: "Customize" }).click();
   const horizon = page.getByLabel("Planning horizon in years");
   await horizon.fill("94");
@@ -194,5 +195,5 @@ test("opens the weeks view directly from its utility page", async ({
   await page
     .getByRole("link", { name: "Open the life-in-weeks calendar" })
     .click();
-  await expect(page.getByLabel("Birth date")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Birth date" })).toBeVisible();
 });

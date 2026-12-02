@@ -226,6 +226,12 @@ export class AmbientMixer {
     );
     for (const [key] of sounds) {
       let track = this.tracks.get(key);
+      if (track && levels[key] === 0) {
+        track.gain.gain.setTargetAtTime(0, context.currentTime, 0.012);
+        track.source.stop(context.currentTime + 0.06);
+        this.tracks.delete(key);
+        continue;
+      }
       if (!track && levels[key] > 0) {
         const source = context.createBufferSource();
         source.buffer = makeSound(context, key);
@@ -236,6 +242,7 @@ export class AmbientMixer {
         gain.connect(master);
         track = { source, gain };
         this.tracks.set(key, track);
+        source.onended = () => gain.disconnect();
         source.start();
       }
       track?.gain.gain.setTargetAtTime(

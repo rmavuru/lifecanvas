@@ -151,6 +151,7 @@ type Preferences = {
   category: string;
   intention: string;
   goalId: string;
+  guidedGoalId?: string;
   environment: string;
   levels: Levels;
   volume: number;
@@ -384,8 +385,9 @@ export function Focus({
     (preferences.metronome.enabled && preferences.metronome.volume > 0);
   const audioPlaying =
     mixing && !preferences.mute && preferences.volume > 0 && hasSound;
+  const selectedGoalId = preferences.guidedGoalId ?? preferences.goalId;
   const linkedGoal = goals.find(
-    ({ id }) => id === (timer.draft?.goalId ?? preferences.goalId),
+    ({ id }) => id === (timer.draft?.goalId ?? selectedGoalId),
   );
 
   useEffect(() => {
@@ -394,7 +396,6 @@ export function Focus({
 
   useEffect(() => {
     if (visible) return;
-    stopSound();
     dialog.current?.close();
     panelTrigger.current = null;
     setPanel(null);
@@ -404,7 +405,11 @@ export function Focus({
     if (document.fullscreenElement === studio.current) {
       void document.exitFullscreen().catch(() => undefined);
     }
-  }, [visible, stopSound]);
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible && !active && mixer.current) stopSound();
+  }, [visible, active, stopSound]);
 
   useEffect(() => {
     if (!visible || !panel || !dialog.current) return;
@@ -423,17 +428,16 @@ export function Focus({
       );
       return;
     }
-    const instant = Date.now();
-    setNow(instant);
+    setNow(Date.now());
     setNotice("");
     setPreferences((current) => ({
       ...current,
-      goalId: goal.id,
-      intention: "",
-      timer: start(newTimer("timer", "work", current.work), instant, {
-        category: current.category,
-        goalId: goal.id,
-      }),
+      guidedGoalId: goal.id,
+      timer: newTimer(
+        "timer",
+        "work",
+        goal.routine?.minutes ?? current.countdown ?? current.work,
+      ),
     }));
   }, [goalRequest, goals, locked]);
 
@@ -586,7 +590,7 @@ export function Focus({
   useEffect(() => {
     if (!isDue(timer, now) || finalized.current === timer.id) return;
     finalized.current = timer.id;
-    stopSound(visible && !preferences.mute ? preferences.chimeVolume : 0);
+    stopSound(!preferences.mute ? preferences.chimeVolume : 0);
     const endTime = completedAt(timer, now);
     const session =
       timer.phase === "work" && timer.draft
@@ -594,7 +598,7 @@ export function Focus({
             ...timer.draft,
             id: timer.id,
             completedAt: endTime,
-            durationMs: timer.limitMs,
+            durationMs: elapsed(timer, endTime),
           }
         : null;
     const title =
@@ -668,6 +672,7 @@ export function Focus({
     setDurationDraft(null);
     setNotice("");
     update({
+      guidedGoalId: undefined,
       timer: newTimer(
         mode,
         "work",
@@ -683,7 +688,11 @@ export function Focus({
     const [, category, work] = preset;
     update({
       category,
-      ...(timer.mode === "pomodoro" ? { work } : { countdown: work }),
+      ...(timer.mode === "pomodoro"
+        ? { work }
+        : preferences.guidedGoalId
+          ? {}
+          : { countdown: work }),
       timer: newTimer(
         timer.mode === "clock" ? "timer" : timer.mode,
         "work",
@@ -715,7 +724,9 @@ export function Focus({
           : field === (isLongBreak ? "longRest" : "rest")
         : timer.mode === "timer" && field === "countdown";
     update({
-      [field]: minutes,
+      ...(!(field === "countdown" && preferences.guidedGoalId) && {
+        [field]: minutes,
+      }),
       ...(rebuild && { timer: newTimer(timer.mode, timer.phase, minutes) }),
     });
   }
@@ -732,13 +743,14 @@ export function Focus({
     }
     const draft = {
       category: preferences.category,
-      ...(preferences.goalId &&
-        goals.some((goal) => goal.id === preferences.goalId) && {
-          goalId: preferences.goalId,
+      ...(selectedGoalId &&
+        goals.some((goal) => goal.id === selectedGoalId) && {
+          goalId: selectedGoalId,
         }),
-      ...(preferences.intention.trim() && {
-        intention: preferences.intention.trim(),
-      }),
+      ...(preferences.guidedGoalId === undefined &&
+        preferences.intention.trim() && {
+          intention: preferences.intention.trim(),
+        }),
     };
     if (timer.status === "complete" && timer.mode === "pomodoro") {
       changePhase();
@@ -754,13 +766,21 @@ export function Focus({
     setNotice("");
   }
 
-  function saveStopwatch() {
+  function finishEarly() {
     const instant = Date.now();
+    if (isDue(timer, instant)) {
+      setNow(instant);
+      return;
+    }
     const durationMs = elapsed(timer, instant);
     if (!timer.draft || durationMs < 1000 || finalized.current === timer.id)
       return;
     finalized.current = timer.id;
-    stopSound(preferences.mute ? 0 : preferences.chimeVolume);
+    stopSound(
+      timer.mode === "stopwatch" && !preferences.mute
+        ? preferences.chimeVolume
+        : 0,
+    );
     const session = {
       ...timer.draft,
       id: timer.id,
@@ -772,7 +792,7 @@ export function Focus({
       timer: complete(timer, instant),
       pendingSessions: [...current.pendingSessions, session],
     }));
-    setNotice("Stopwatch session complete");
+    setNotice("Focus session complete");
   }
 
   function changePhase() {
@@ -1294,7 +1314,20 @@ export function Focus({
                   <button
                     type="button"
                     className="lc-focus-reset"
-                    onClick={() => selectMode(timer.mode)}
+                    onClick={() => {
+                      if (!preferences.guidedGoalId) selectMode(timer.mode);
+                      else {
+                        stopSound();
+                        setNotice("");
+                        update({
+                          timer: newTimer(
+                            "timer",
+                            "work",
+                            timer.limitMs / 60_000,
+                          ),
+                        });
+                      }
+                    }}
                     aria-label="Reset timer"
                     title="Reset timer"
                   >
@@ -1312,11 +1345,23 @@ export function Focus({
                     <SkipForward size={17} aria-hidden="true" />
                   </button>
                 )}
+                {timer.mode !== "stopwatch" &&
+                  timer.phase === "work" &&
+                  locked &&
+                  elapsedMs >= 1000 && (
+                    <button
+                      type="button"
+                      className="lc-focus-reset lc-focus-save"
+                      onClick={finishEarly}
+                    >
+                      End session
+                    </button>
+                  )}
                 {timer.mode === "stopwatch" && locked && elapsedMs >= 1000 && (
                   <button
                     type="button"
                     className="lc-focus-reset lc-focus-save"
-                    onClick={saveStopwatch}
+                    onClick={finishEarly}
                   >
                     Save
                   </button>
@@ -1874,12 +1919,16 @@ export function Focus({
                       Life Investment{" "}
                       <select
                         value={
-                          goals.some((goal) => goal.id === preferences.goalId)
-                            ? preferences.goalId
+                          goals.some((goal) => goal.id === selectedGoalId)
+                            ? selectedGoalId
                             : ""
                         }
                         onChange={(event) =>
-                          update({ goalId: event.target.value })
+                          update(
+                            preferences.guidedGoalId !== undefined
+                              ? { guidedGoalId: event.target.value }
+                              : { goalId: event.target.value },
+                          )
                         }
                       >
                         <option value="">No linked goal</option>

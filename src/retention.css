@@ -912,18 +912,16 @@
 .retention-panel.today-perspective {
   align-self: start;
 }
-@media (width <= 43rem) {
-  .retention-panel.today-perspective {
-    display: block;
-  }
+.retention-panel.today-perspective {
+  display: block;
+}
 
-  .today-perspective::details-content {
-    inline-size: 100%;
-  }
+.today-perspective::details-content {
+  inline-size: 100%;
+}
 
-  .today-perspective > .retention-progress {
-    margin-block-start: 0.85rem;
-  }
+.today-perspective > .retention-progress {
+  margin-block-start: 0.85rem;
 }
 .today-perspective summary,
 .retention-goals summary {
@@ -1005,4 +1003,31 @@
     0.85rem "Inter Variable",
     system-ui,
     sans-serif;
+}
+
+.birth-date-form {
+  width: 100%;
+}
+
+.birth-date-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.birth-date-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.birth-date-parts input {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0.45rem;
+}
+
+.birth-date-form button {
+  margin-block-start: 0.5rem;
 }

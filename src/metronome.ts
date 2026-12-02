@@ -43,6 +43,8 @@ export function normalizeMetronome(input: unknown): MetronomeSettings {
   };
 }
 
+export const metronomePeak = 0.28;
+
 export function metronomeBeat(
   sampleRate: number,
   bpm: number,
@@ -52,7 +54,7 @@ export function metronomeBeat(
   const samples = new Float32Array(Math.round((60 / bpm) * sampleRate));
   const [pitch, overtone, duration] = {
     soft: [620, 910, 0.047],
-    wood: alternate ? [390, 920, 0.073] : [510, 1190, 0.062],
+    wood: alternate ? [365, 840, 0.078] : [465, 1080, 0.067],
     clock: alternate ? [630, 1430, 0.056] : [840, 1610, 0.048],
     mechanical: [590, 1880, 0.068],
     digital: [760, 1520, 0.061],
@@ -74,5 +76,18 @@ export function metronomeBeat(
         0.04 * Math.sin(2 * Math.PI * overtone * time) +
         resonance);
   }
+  // Normalize the tick itself, separately from the tempo-dependent silence.
+  let squares = 0;
+  let peak = 0;
+  for (let index = 0; index < audible; index++) {
+    const sample = samples[index];
+    squares += sample * sample;
+    peak = Math.max(peak, Math.abs(sample));
+  }
+  const gain = Math.min(
+    0.14 / Math.max(1e-8, Math.sqrt(squares / audible)),
+    metronomePeak / Math.max(1e-8, peak),
+  );
+  for (let index = 0; index < audible; index++) samples[index] *= gain;
   return samples;
 }

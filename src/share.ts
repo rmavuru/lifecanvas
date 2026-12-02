@@ -124,39 +124,61 @@ function addArtwork(
   ctx.fillRect(0, 0, width, height);
 }
 
-function textLines(
+const graphemes =
+  typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : undefined;
+
+export function wrapCardText(
+  text: string,
+  width: number,
+  measure: (text: string) => number,
+) {
+  const lines: string[] = [];
+  for (const paragraph of text.trim().split(/\r?\n/)) {
+    let line = "";
+    for (const word of paragraph.trim().split(/\s+/u)) {
+      if (!word) continue;
+      const joined = line ? `${line} ${word}` : word;
+      if (measure(joined) <= width) {
+        line = joined;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = "";
+      const segments = graphemes
+        ? Array.from(graphemes.segment(word), ({ segment }) => segment)
+        : Array.from(word);
+      for (const segment of segments) {
+        if (line && measure(line + segment) > width) {
+          lines.push(line);
+          line = "";
+        }
+        line += segment;
+      }
+    }
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
+function measureBlock(
   ctx: CanvasRenderingContext2D,
   text: string,
   width: number,
-  maximumLines: number,
+  size: number,
+  face: string,
+  weight: number,
 ) {
-  const tokens = Array.from(text.trim());
-  const lines: string[] = [];
-  while (tokens.length && lines.length < maximumLines) {
-    let count = tokens.length;
-    while (
-      count > 1 &&
-      ctx.measureText(tokens.slice(0, count).join("")).width > width
-    )
-      count -= 1;
-    if (count < tokens.length && lines.length + 1 < maximumLines) {
-      const boundary = tokens.slice(0, count).lastIndexOf(" ");
-      if (boundary > 0) count = boundary;
-    }
-    if (lines.length + 1 === maximumLines && count < tokens.length) {
-      while (
-        count > 1 &&
-        ctx.measureText(tokens.slice(0, count).join("").trimEnd() + "…").width >
-          width
-      )
-        count -= 1;
-      lines.push(tokens.slice(0, count).join("").trimEnd() + "…");
-      break;
-    }
-    lines.push(tokens.splice(0, count).join("").trim());
-    while (tokens[0] === " ") tokens.shift();
-  }
-  return lines;
+  const font = `${weight} ${size}px ${face}`;
+  ctx.font = font;
+  const lines = wrapCardText(
+    text,
+    width,
+    (line) => ctx.measureText(line).width,
+  );
+  const lineHeight = Math.ceil(size * 1.18);
+  return { font, size, lines, lineHeight, height: lineHeight * lines.length };
 }
 
 function drawDateGrid(
@@ -220,76 +242,112 @@ export async function downloadShareCard({
 }: ShareCard): Promise<void> {
   const palette = Object.hasOwn(sharePalettes, theme) ? theme : "forest";
   const [background, midtone, accent] = sharePalettes[palette];
-  const { width, height } = shareFormats[format];
+  let { width, height }: { width: number; height: number } =
+    shareFormats[format];
   const [image] = await Promise.all([
     loadArtwork(artwork ?? paletteArtwork[palette]),
-    document.fonts?.load('500 76px "Fraunces Variable"').catch(() => []),
+    document.fonts?.load('500 76px "Fraunces Variable"', title).catch(() => []),
+    document.fonts?.ready,
   ]);
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Image export is unavailable in this browser.");
-  addArtwork(ctx, image, width, height, background, midtone);
   const margin = 68;
-  const textWidth = width - margin * 2;
   const landscapeGrid = Boolean(dateGrid) && format === "landscape";
-  const copyWidth = landscapeGrid ? 480 : textWidth;
+  const progressHeight =
+    typeof progress === "number" && Number.isFinite(progress) ? 32 : 0;
+  const serif = '"Fraunces Variable", Georgia, serif';
+  const sans = "system-ui, sans-serif";
+  const buildLayout = (scale: number) => {
+    const copyWidth = landscapeGrid
+      ? Math.floor(width * 0.4)
+      : width - margin * 2;
+    const blocks = [
+      measureBlock(
+        ctx,
+        eyebrow.toUpperCase(),
+        copyWidth,
+        Math.max(16, Math.round(23 * scale)),
+        sans,
+        600,
+      ),
+      measureBlock(
+        ctx,
+        title,
+        copyWidth,
+        Math.max(32, Math.round((format === "landscape" ? 68 : 86) * scale)),
+        serif,
+        500,
+      ),
+      measureBlock(
+        ctx,
+        metric ?? "",
+        copyWidth,
+        Math.max(27, Math.round(72 * scale)),
+        sans,
+        500,
+      ),
+      measureBlock(
+        ctx,
+        detail,
+        copyWidth,
+        Math.max(19, Math.round(28 * scale)),
+        sans,
+        400,
+      ),
+    ];
+    const gridHeight = dateGrid && !landscapeGrid ? height * 0.25 + 28 : 0;
+    const used =
+      blocks.reduce(
+        (sum, block) => sum + (block.height ? block.height + 12 : 0),
+        0,
+      ) +
+      progressHeight +
+      gridHeight;
+    return { blocks, copyWidth, gridHeight, top: height - 142 - used };
+  };
+  let layout = buildLayout(1);
+  for (let scale = 0.95; layout.top < 132 && scale >= 0.39; scale -= 0.05)
+    layout = buildLayout(scale);
+  // Long imported content gets a larger composition at the selected aspect ratio.
+  const ratio = width / height;
+  while (layout.top < 132 && Math.max(width, height) < 4096) {
+    height = Math.min(
+      Math.round(height * 1.22),
+      Math.floor(4096 / Math.max(1, ratio)),
+    );
+    width = Math.round(height * ratio);
+    layout = buildLayout(0.55);
+  }
+  if (layout.top < 132)
+    throw new Error("This text is too long for a legible card.");
 
+  canvas.width = width;
+  canvas.height = height;
+  const { copyWidth, gridHeight, top, blocks } = layout;
+  const textWidth = width - margin * 2;
+  addArtwork(ctx, image, width, height, background, midtone);
   ctx.strokeStyle = "#fffaf26f";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(30, 30, width - 60, height - 60);
   ctx.fillStyle = "#fffaf2";
-  ctx.font = '500 32px "Fraunces Variable", Georgia, serif';
+  ctx.font = `500 32px ${serif}`;
   ctx.fillText(brand.name, margin, 94);
 
-  const headingFont = format === "landscape" ? 68 : 86;
-  ctx.font = `500 ${headingFont}px "Fraunces Variable", Georgia, serif`;
-  const titleLines = textLines(ctx, title, copyWidth, 2);
-  ctx.font = "28px system-ui, sans-serif";
-  const detailLines = textLines(ctx, detail, copyWidth, 2);
-  const titleStep = headingFont * 1.03;
-  const metricHeight = metric ? 94 : 0;
-  const progressHeight = typeof progress === "number" ? 32 : 0;
-  const gridHeight = dateGrid && !landscapeGrid ? height * 0.25 + 28 : 0;
-  const top =
-    height -
-    142 -
-    titleStep * titleLines.length -
-    38 * detailLines.length -
-    metricHeight -
-    progressHeight -
-    gridHeight;
-
-  ctx.fillStyle = accent;
-  ctx.font = "600 23px system-ui, sans-serif";
-  ctx.fillText(
-    textLines(ctx, eyebrow.toUpperCase(), copyWidth, 1)[0] ?? "",
-    margin,
-    top,
-  );
-  ctx.fillStyle = "#fffaf2";
-  ctx.font = `500 ${headingFont}px "Fraunces Variable", Georgia, serif`;
-  titleLines.forEach((line, index) =>
-    ctx.fillText(line, margin, top + titleStep * (index + 1)),
-  );
-  let cursor = top + titleStep * titleLines.length + 45;
-  if (metric) {
-    ctx.fillStyle = accent;
-    ctx.font = "500 72px system-ui, sans-serif";
-    ctx.fillText(
-      textLines(ctx, metric, copyWidth, 1)[0] ?? "",
-      margin,
-      cursor + 46,
+  let cursor = top;
+  blocks.forEach((block, index) => {
+    if (!block.height) return;
+    ctx.fillStyle = index === 0 || index === 2 ? accent : "#fffaf2";
+    ctx.font = block.font;
+    block.lines.forEach((line, lineIndex) =>
+      ctx.fillText(
+        line,
+        margin,
+        cursor + block.size + block.lineHeight * lineIndex,
+      ),
     );
-    cursor += metricHeight;
-  }
-  ctx.fillStyle = "#fffaf2";
-  ctx.font = "28px system-ui, sans-serif";
-  detailLines.forEach((line, index) =>
-    ctx.fillText(line, margin, cursor + 38 * index),
-  );
-  cursor += detailLines.length * 38;
+    cursor += block.height + 12;
+  });
   if (typeof progress === "number" && Number.isFinite(progress)) {
     const trackWidth = Math.min(600, copyWidth);
     ctx.fillStyle = "#fffaf23d";
@@ -305,7 +363,15 @@ export async function downloadShareCard({
   }
   if (dateGrid) {
     if (landscapeGrid)
-      drawDateGrid(ctx, dateGrid, 620, 183, width - 688, height - 324, accent);
+      drawDateGrid(
+        ctx,
+        dateGrid,
+        margin + copyWidth + 72,
+        183,
+        width - 2 * margin - copyWidth - 72,
+        height - 324,
+        accent,
+      );
     else
       drawDateGrid(
         ctx,

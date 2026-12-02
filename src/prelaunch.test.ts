@@ -3,6 +3,7 @@ import { emptyWorkspace, parseBackup } from "./data";
 import {
   defaultMetronome,
   metronomeBeat,
+  metronomePeak,
   metronomeTones,
   normalizeMetronome,
 } from "./metronome";
@@ -102,7 +103,9 @@ describe("metronome", () => {
         expect(beat.some((sample) => Math.abs(sample) > 0.02)).toBe(true);
         expect(
           beat.every(
-            (sample) => Number.isFinite(sample) && Math.abs(sample) < 0.21,
+            (sample) =>
+              Number.isFinite(sample) &&
+              Math.abs(sample) <= metronomePeak + 1e-6,
           ),
         ).toBe(true);
         expect(beat[0]).toBe(0);

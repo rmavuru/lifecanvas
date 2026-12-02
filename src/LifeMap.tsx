@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { civilDate } from "./calendar";
-import type { Profile } from "./data";
+import type { GoalRoutineSettings, Profile } from "./data";
 
 import { chapterColors, type LifeChapter } from "./chapters";
 
@@ -183,10 +183,27 @@ export function LifeChapters({
   );
 }
 
-export function GoalRoutine({ remaining }: { remaining: number }) {
-  const [minutes, setMinutes] = useState(30);
-  const [days, setDays] = useState(5);
-  const weekly = (minutes * days) / 60;
+export function GoalRoutine({
+  remaining,
+  routine,
+  save,
+}: {
+  remaining: number;
+  routine?: GoalRoutineSettings;
+  save: (routine: GoalRoutineSettings) => Promise<boolean>;
+}) {
+  const [minutes, setMinutes] = useState(String(routine?.minutes ?? 30));
+  const [days, setDays] = useState(String(routine?.sessionsPerWeek ?? 5));
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const valid =
+    Number.isInteger(Number(minutes)) &&
+    Number(minutes) >= 1 &&
+    Number(minutes) <= 180 &&
+    Number.isInteger(Number(days)) &&
+    Number(days) >= 1 &&
+    Number(days) <= 168;
+  const weekly = valid ? (Number(minutes) * Number(days)) / 60 : 0;
   const hours = new Intl.NumberFormat(undefined, {
     maximumFractionDigits: 1,
   }).format(weekly * 52);
@@ -194,49 +211,68 @@ export function GoalRoutine({ remaining }: { remaining: number }) {
     <details>
       <summary>Plan my routine</summary>
       <p className="retention-note">
-        See how regular time for an activity can add up.
+        Save this plan to use its duration in Focus Studio.
       </p>
       <form
         className="retention-form"
-        onSubmit={(event) => event.preventDefault()}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (saving || !valid) return;
+          setSaving(true);
+          const saved = await save({
+            minutes: Number(minutes),
+            sessionsPerWeek: Number(days),
+          });
+          setMessage(
+            saved ? "Routine saved." : "The routine could not be saved.",
+          );
+          setSaving(false);
+        }}
       >
         <label>
-          Minutes per session{" "}
+          Minutes per session
           <input
             type="number"
-            min="0"
-            max="1440"
+            min="1"
+            max="180"
+            required
             value={minutes}
-            onChange={(event) =>
-              setMinutes(
-                Math.min(1440, Math.max(0, event.target.valueAsNumber || 0)),
-              )
-            }
+            onChange={(event) => {
+              setMinutes(event.target.value);
+              setMessage("");
+            }}
           />
         </label>
         <label>
-          Sessions per week{" "}
+          Sessions per week
           <input
             type="number"
-            min="0"
+            min="1"
             max="168"
+            required
             value={days}
-            onChange={(event) =>
-              setDays(
-                Math.min(168, Math.max(0, event.target.valueAsNumber || 0)),
-              )
-            }
+            onChange={(event) => {
+              setDays(event.target.value);
+              setMessage("");
+            }}
           />
         </label>
+        <button type="submit" disabled={saving || !valid}>
+          Save routine
+        </button>
       </form>
-      <p>
-        <output aria-live="polite">
-          <strong>{hours} hours per year</strong>
-          {weekly > 0 && remaining > 0
-            ? ` · about ${Math.ceil(remaining / weekly)} weeks to reach your goal`
-            : ""}
-        </output>
-      </p>
+      {message && <p role="status">{message}</p>}
+      {valid && (
+        <p>
+          <output aria-live="polite">
+            <strong>{hours} hours per year</strong>
+            {` · ${weekly.toLocaleString(undefined, { maximumFractionDigits: 2 })} hours per week`}
+            {remaining > 0
+              ? ` · about ${Math.ceil(remaining / weekly)} weeks to reach your goal`
+              : " · Goal reached"}
+          </output>
+        </p>
+      )}
     </details>
   );
 }

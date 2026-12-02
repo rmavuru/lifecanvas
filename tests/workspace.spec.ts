@@ -1,3 +1,4 @@
+import { fillBirthDate } from "./birth-date";
 import { readFile } from "node:fs/promises";
 import { checkAccessibility } from "./accessibility";
 import { expect, test } from "@playwright/test";
@@ -216,7 +217,7 @@ test("mobile navigation, layout and core accessibility", async ({
     page.getByRole("heading", { name: "Life Journey" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "My lifetime" }).click();
-  await page.getByLabel("Birth date").fill("1995-06-05");
+  await fillBirthDate(page, "1995-06-05");
   await expect(
     page.getByRole("img", { name: /completed weeks/ }),
   ).toBeVisible();

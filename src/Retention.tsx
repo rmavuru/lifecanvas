@@ -1,3 +1,4 @@
+import { BirthDateField } from "./BirthDateField";
 import { SessionHistory } from "./SessionHistory";
 import { chapterColors } from "./chapters";
 import { LifeChapters, GoalRoutine } from "./LifeMap";
@@ -1344,10 +1345,16 @@ function Investments({
                       <button
                         type="button"
                         className="retention-button"
-                        aria-label={`Start focus for ${goal.title}`}
+                        aria-label={
+                          goal.routine
+                            ? `Start ${goal.routine.minutes}-minute focus for ${goal.title}`
+                            : `Start focus for ${goal.title}`
+                        }
                         onClick={() => navigateToFocus(goal.id)}
                       >
-                        Start focus
+                        {goal.routine
+                          ? `Start ${goal.routine.minutes}-minute focus`
+                          : "Start focus"}
                       </button>
                       <button
                         type="button"
@@ -1359,6 +1366,16 @@ function Investments({
                       </button>
                     </div>
                     <GoalRoutine
+                      routine={goal.routine}
+                      save={(routine) =>
+                        onGoalsChange((current) =>
+                          current.map((entry) =>
+                            entry.id === goal.id
+                              ? { ...entry, routine }
+                              : entry,
+                          ),
+                        )
+                      }
                       remaining={Math.max(
                         0,
                         goal.targetHours - total / 3_600_000,
@@ -2035,23 +2052,18 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                       Set a planning horizon that gives your milestones and
                       plans a frame of reference.
                     </p>
-                    <label>
-                      Birth date
-                      <input
-                        type="date"
-                        min={birthMin}
-                        max={localDate(today)}
-                        value={profile.birthDate}
-                        onChange={(event) => {
-                          const birthDate = event.target.value;
-                          if (event.target.validity.valid)
-                            onProfileChange((current) => ({
-                              ...current,
-                              birthDate,
-                            }));
-                        }}
-                      />
-                    </label>
+                    <BirthDateField
+                      key={profile.birthDate}
+                      value={profile.birthDate}
+                      min={birthMin}
+                      max={localDate(today)}
+                      onSave={(birthDate) =>
+                        onProfileChange(
+                          (current) => ({ ...current, birthDate }),
+                          false,
+                        )
+                      }
+                    />
                     <label>
                       Planning horizon in years
                       <input

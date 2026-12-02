@@ -1,3 +1,4 @@
+import { fillBirthDate } from "./birth-date";
 import { expect, test } from "@playwright/test";
 
 test("wisdom preferences, favorite, and private focus display survive reload", async ({
@@ -64,12 +65,14 @@ test("Life Journey sample stays temporary and chapters annotate selected weeks",
   await page.goto("/visualizer/?view=weeks");
   await page.getByRole("button", { name: "Try a sample map" }).click();
   await expect(page.getByRole("slider", { name: "Select week" })).toBeVisible();
-  await expect(page.getByLabel("Birth date")).toHaveValue("");
+  await expect(
+    page.getByRole("group", { name: "Birth date" }).getByLabel("Year"),
+  ).toHaveValue("");
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Try a sample map" }),
   ).toBeVisible();
-  await page.getByLabel("Birth date").fill("1994-05-18");
+  await fillBirthDate(page, "1994-05-18");
   await page.getByRole("button", { name: "Add moment" }).click();
   await page.getByRole("button", { name: "Chapters", exact: true }).click();
   await page.getByRole("button", { name: "Add chapter" }).click();
