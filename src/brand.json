@@ -1,0 +1,9 @@
+{
+  "name": "LifeCanvas",
+  "tagline": "Your day. Your time. Your life.",
+  "description": "Make time for what matters with free focus timers, ambient sound, and personal goals.",
+  "icon": "/icon.svg",
+  "socialImage": "/social-card.jpg",
+  "socialAlt": "LifeCanvas over a misty forest",
+  "themeColor": "#0f211c"
+}

@@ -35,3 +35,8 @@ OpenAI's individual Terms of Use and Services Agreement describe ownership of ou
 The Phase 2 home-screen icons are raster exports of the original LifeCanvas icon. Occasion cards use CSS-generated motifs and the sharing layouts use Canvas artwork. When a share export includes a scene, it uses the same project-generated WebP listed above.
 
 Daily Wisdom contains 18 pieces of original LifeCanvas wording. Source-based entries are explicitly labeled as original paraphrases and include a work, passage, and reference URL in `src/wisdom.ts`. The selection does not redistribute modern translation text. Metronome tones are synthesized in `src/metronome.ts` and contain no third-party recordings.
+
+## Final refinement audio and brand studies
+
+- The five metronome voices and completion chime are original procedural Web Audio sounds in `src/metronome.ts` and `src/ambient.ts`. No recordings or third-party samples are shipped. Wooden Pendulum and Antique Clock alternate modal resonances across a two-beat loop. Listening preference and comfort require owner review.
+- The three BetterDays concept marks under `docs/brand/` were drawn for this review. They are reference assets outside the running application.

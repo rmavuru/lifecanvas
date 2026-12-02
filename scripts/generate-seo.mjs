@@ -1,3 +1,4 @@
+import brand from "../src/brand.json" with { type: "json" };
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pages } from "./seo-pages.mjs";
@@ -18,12 +19,10 @@ if (
   );
 }
 
-const rootTitle = "LifeCanvas — Your day. Your time. Your life.";
-const rootDescription =
-  "Make time for what matters with free focus timers, ambient sound, and personal goals.";
+const rootTitle = `${brand.name} — ${brand.tagline}`;
+const rootDescription = brand.description;
 const toolsTitle = "Free online tools for your time";
-const toolsDescription =
-  "Choose a free timer, ambient sound, event countdown or time visualizer. Use LifeCanvas in your browser.";
+const toolsDescription = `Choose a free timer, ambient sound, event countdown or time visualizer. Use ${brand.name} in your browser.`;
 const appRoutes = [
   ["/focus/", "Focus Studio"],
   ["/today/", "Today"],
@@ -55,13 +54,13 @@ function metadata({
   application = false,
 }) {
   const url = site && new URL(path, site).href;
-  const image = site && new URL("/social-card.jpg", site).href;
+  const image = site && new URL(brand.socialImage, site).href;
   const json =
     url && application
       ? JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebApplication",
-          name: "LifeCanvas",
+          name: brand.name,
           url,
           description,
           applicationCategory: "UtilitiesApplication",
@@ -74,14 +73,14 @@ function metadata({
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}">`,
     '<meta property="og:type" content="website">',
-    '<meta property="og:site_name" content="LifeCanvas">',
+    `<meta property="og:site_name" content="${escape(brand.name)}">`,
     `<meta property="og:title" content="${escape(title)}">`,
     `<meta property="og:description" content="${escape(description)}">`,
     url && `<link rel="canonical" href="${escape(url)}">`,
     url && `<meta property="og:url" content="${escape(url)}">`,
     image && `<meta property="og:image" content="${escape(image)}">`,
     image &&
-      '<meta property="og:image:alt" content="LifeCanvas over a misty forest">',
+      `<meta property="og:image:alt" content="${escape(brand.socialAlt)}">`,
     image && '<meta name="twitter:card" content="summary_large_image">',
     (noindex || !site) && '<meta name="robots" content="noindex,follow">',
     json && `<script type="application/ld+json">${json}</script>`,
@@ -97,17 +96,17 @@ function layout(meta, content) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     ${metadata(meta)}
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="${escape(brand.icon)}" type="image/svg+xml">
     <link rel="stylesheet" href="/tools/landing.css">
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="site-header">
-      <a class="wordmark" href="/"><img src="/icon.svg" width="25" height="25" alt="">LifeCanvas</a>
+      <a class="wordmark" href="/"><img src="${escape(brand.icon)}" width="25" height="25" alt="">${escape(brand.name)}</a>
       <nav aria-label="Primary"><a href="/tools/">All tools</a> <a href="/focus/">Focus Studio</a></nav>
     </header>
     <main id="content">${content}</main>
-    <footer class="site-footer"><a href="/">LifeCanvas</a><span>Your day. Your time. Your life.</span></footer>
+    <footer class="site-footer"><a href="/">${escape(brand.name)}</a><span>${escape(brand.tagline)}</span></footer>
   </body>
 </html>
 `;
@@ -144,7 +143,7 @@ await Promise.all([
     writePage(
       path,
       withMetadata(cleanShell, {
-        title: `${title} | LifeCanvas`,
+        title: `${title} | ${brand.name}`,
         description: rootDescription,
         path,
         noindex: true,
@@ -155,7 +154,7 @@ await Promise.all([
     "/tools/",
     layout(
       {
-        title: `${toolsTitle} | LifeCanvas`,
+        title: `${toolsTitle} | ${brand.name}`,
         description: toolsDescription,
         path: "/tools/",
       },
@@ -182,7 +181,7 @@ await Promise.all([
       toolPath(page.slug),
       layout(
         {
-          title: `${page.title} | LifeCanvas`,
+          title: `${page.title} | ${brand.name}`,
           description: page.description,
           path: toolPath(page.slug),
         },
@@ -206,7 +205,7 @@ await Promise.all([
             `<li><a href="${toolPath(slug)}">${escape(title)}</a></li>`,
         )
         .join("")}
-        <li><a href="/tools/">All LifeCanvas tools</a></li></ul>
+        <li><a href="/tools/">All ${escape(brand.name)} tools</a></li></ul>
     </nav>
   `,
       ),
@@ -233,4 +232,22 @@ if (site) {
 
 console.log(
   `Generated ${pages.length} utility landing pages, their directory, and ${appRoutes.length} app routes.`,
+);
+
+const manifestPath = join(out, "app.webmanifest");
+const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+await writeFile(
+  manifestPath,
+  JSON.stringify(
+    {
+      ...manifest,
+      name: brand.name,
+      short_name: brand.name,
+      description: brand.description,
+      background_color: brand.themeColor,
+      theme_color: brand.themeColor,
+    },
+    null,
+    2,
+  ) + "\n",
 );

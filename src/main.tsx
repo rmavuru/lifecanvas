@@ -1,3 +1,4 @@
+import brand from "./brand.json";
 import { workspaceThemes } from "./data";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
@@ -140,7 +141,7 @@ function App() {
     document.documentElement.dataset.theme = workspace.theme;
   }, [workspace.theme]);
   useEffect(() => {
-    document.title = `${pages.find(({ id }) => id === page)?.name} · LifeCanvas`;
+    document.title = `${pages.find(({ id }) => id === page)?.name} · ${brand.name}`;
   }, [page]);
 
   const navigate = (next: Page, event?: MouseEvent<HTMLAnchorElement>) => {
@@ -196,7 +197,7 @@ function App() {
           href={hrefFor("focus")}
           onClick={(e) => navigate("focus", e)}
         >
-          <img src="/icon.svg" alt="" width="36" height="36" /> LifeCanvas
+          <img src={brand.icon} alt="" width="36" height="36" /> {brand.name}
         </a>
         {menuOpen && (
           <button
@@ -289,7 +290,7 @@ function App() {
       >
         {storageError && (
           <div className="storage-warning" role="alert">
-            LifeCanvas couldn’t save to this browser. Keep this tab open and
+            {brand.name} couldn’t save to this browser. Keep this tab open and
             export a backup in Settings.
           </div>
         )}
@@ -454,7 +455,7 @@ function Settings({
     }
     try {
       localStorage.removeItem(FOCUS_STORAGE_KEY);
-      setStatus("LifeCanvas data cleared on this device.");
+      setStatus(`${brand.name} data cleared on this device.`);
     } catch {
       setStatus(
         "Workspace cleared. This browser denied access to temporary Focus settings.",
@@ -478,7 +479,7 @@ function Settings({
       <header className="workspace-heading">
         <SettingsIcon className="page-mark" size={26} aria-hidden="true" />
         <h1>Settings</h1>
-        <p>Make LifeCanvas your own and manage your local data.</p>
+        <p>Make {brand.name} your own and manage your local data.</p>
       </header>
       <section className="settings-section" aria-labelledby="appearance">
         <h2 id="appearance">Appearance</h2>

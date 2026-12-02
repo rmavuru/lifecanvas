@@ -1,3 +1,4 @@
+import brand from "./brand.json";
 export interface ShareCard {
   eyebrow: string;
   title: string;
@@ -202,7 +203,7 @@ function productAddress() {
   const canonical = document.querySelector<HTMLLinkElement>(
     'link[rel="canonical"]',
   )?.href;
-  return canonical ? new URL(canonical).host : "github.com/rmavuru/lifecanvas";
+  return canonical ? new URL(canonical).host : "";
 }
 
 export async function downloadShareCard({
@@ -239,7 +240,7 @@ export async function downloadShareCard({
   ctx.strokeRect(30, 30, width - 60, height - 60);
   ctx.fillStyle = "#fffaf2";
   ctx.font = '500 32px "Fraunces Variable", Georgia, serif';
-  ctx.fillText("LifeCanvas", margin, 94);
+  ctx.fillText(brand.name, margin, 94);
 
   const headingFont = format === "landscape" ? 68 : 86;
   ctx.font = `500 ${headingFont}px "Fraunces Variable", Georgia, serif`;
