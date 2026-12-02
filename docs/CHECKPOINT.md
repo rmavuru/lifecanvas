@@ -1,28 +1,25 @@
 # Development checkpoint
 
-## Current baseline
-
 - Repository: `rmavuru/lifecanvas`. Branch: `feature/lifecanvas-mvp`.
-- Product commit: `53be2e0`. Verified application and CI commit: `e74032d`. This checkpoint is documentation-only.
-- [Draft PR #1](https://github.com/rmavuru/lifecanvas/pull/1) remains open. [Owner-only preview](https://lifecanvas-owner-preview.cheerfulpesto8.chatgpt.site) is the review destination.
+- Prelaunch feature commit: `bb59032`. Tested application commit: `52e9a5e`. This checkpoint is documentation only.
+- [Draft PR #1](https://github.com/rmavuru/lifecanvas/pull/1) is open. [Owner-only preview](https://lifecanvas-owner-preview.cheerfulpesto8.chatgpt.site) is the review destination.
 
 ## Completed
 
-- Rebuilt Focus Studio around the scene, with fullscreen drawers, minimal mode, favorites, optional motion and control hiding, three timer type styles, and desktop and mobile navigation.
-- Rebalanced six procedural sound layers and added scene-matched presets. Redesigned share-card and poster exports in three sizes.
-- Added daily priority completion, optional focus targets, weekly activity, goal templates, manual time logging, one-click goal sessions, larger visualizers, and occasion-specific countdown scenes.
-- Kept version 1 backups compatible. Added standalone installation metadata and icons.
-- Captured 37 updated desktop and mobile views and prepared the before-and-after ZIP and 36-page UX review PDF.
+- Added Daily Wisdom with local preferences and favorites, opt-in religious categories, and local quote card export.
+- Replaced all eight scene assets with native 1672 × 941 artwork and responsive crops. Added background dimming.
+- Added an opt-in metronome with four tones, independent volume, and sample-buffer scheduling.
+- Redesigned Life Map with chapters, an interactive week grid, current-year view, sample data and planning projections. Kept existing posters and backup compatibility.
+- Fixed a goal save race by waiting for IndexedDB confirmation.
+- Prepared a 22-page review PDF, desktop and mobile comparison screenshots, and artwork masters. See [prelaunch findings](PRELAUNCH.md) and [asset records](ASSETS.md).
 
 ## Verification
 
-- [CI](https://github.com/rmavuru/lifecanvas/actions/runs/46796791362) passed formatting, lint, production build, 25 unit and integration tests, four SEO tests, and 19 browser scenarios per engine on Chromium, Firefox, and WebKit.
-- A local audit found no Axe A/AA violations in 18 scanned states. The throttled mobile sample measured 1.91 s LCP, 0.021 CLS, and 199 KiB transferred with no off-origin requests. These are lab observations.
-- Synthetic audio tests cover level, loop seams, and clipping headroom. Subjective listening quality remains unverified.
+- [Application CI](https://github.com/rmavuru/lifecanvas/actions/runs/46877833763) passed formatting, lint, production build, 29 Vitest tests, four SEO tests and 22 browser scenarios per engine. The goal-save regression also passed 12 local Chromium repetitions.
+- Axe reported zero A/AA violations across 28 scans. A throttled Chromium mobile sample measured 2.26 s LCP, 0.021 CLS, and 224 KiB transferred, with zero off-origin requests. The production dependency audit reported zero known vulnerabilities.
 
 ## Pending and known limits
 
-- The tested preview package is ready to publish to the existing owner-only Site. Confirm its deployment status through the Sites project.
-- Physical iOS and Android tests, headphone and speaker audition, and representative assistive-technology testing remain release checks.
-- Manual time entries can be added. Editing and deletion are deferred. Offline caching and document Picture-in-Picture were deferred.
-- Public release and PR merge require separate approval. Production host verification, image-use sign-off, and remaining checks are listed in the [Phase 2 review](PHASE-2-REVIEW.md).
+- Feature freeze is in effect. See [prelaunch launch gates and backlog](PRELAUNCH.md).
+- Confirm physical mobile fullscreen and audio interruptions, representative screen reader behavior, longer listening comfort and publishing rights. Native 4K artwork and chapter-colored posters are deferred.
+- Approve the public HTTPS origin, smoke-test its metadata and headers, and obtain owner approval for public launch and PR merge.
