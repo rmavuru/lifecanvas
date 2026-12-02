@@ -13,3 +13,7 @@
 ## Triage
 
 A defect that can cause data loss, duplicate credited time, block session controls, or expose personal content through a link is release-blocking. Prioritize fixes that improve first use and repeated focus sessions before adding utilities.
+
+## Current work
+
+The [Phase 2 backlog](PHASE-2-BACKLOG.md) records the current consumer redesign and acceptance checks against the `4abcad3` baseline. Start there for the next change. The table above preserves the initial release roadmap.

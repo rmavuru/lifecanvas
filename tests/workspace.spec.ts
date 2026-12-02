@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { checkAccessibility } from "./accessibility";
 import { expect, test } from "@playwright/test";
 
@@ -7,7 +8,11 @@ test("recovers a running countdown and records it only once", async ({
   await page.clock.install();
   await page.goto("/focus/?minutes=1");
   await expect(page.getByRole("timer")).toHaveText("01:00");
+  await page
+    .getByRole("button", { name: "Session settings", exact: true })
+    .click();
   await page.getByLabel("Intention").fill("Read a chapter");
+  await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Start focus" }).click();
   await page.clock.fastForward(12000);
   await page.getByRole("button", { name: "Pause" }).click();
@@ -18,10 +23,16 @@ test("recovers a running countdown and records it only once", async ({
   await page.reload();
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   await page.clock.fastForward(60000);
+  await page
+    .getByRole("button", { name: "Session history", exact: true })
+    .click();
   await expect(
     page.getByText("Read a chapter", { exact: true }).last(),
   ).toBeVisible();
   await page.reload();
+  await page
+    .getByRole("button", { name: "Session history", exact: true })
+    .click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Read a chapter" }),
   ).toHaveCount(1);
@@ -40,10 +51,14 @@ test("links a completed session to an investment and updates Today", async ({
     page.getByRole("heading", { name: "Read 100 hours" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Focus Studio" }).click();
+  await page
+    .getByRole("button", { name: "Session settings", exact: true })
+    .click();
   await page.getByLabel("Work minutes").fill("1");
   await page
-    .getByLabel("Life Investment")
+    .getByRole("combobox", { name: "Life Investment", exact: true })
     .selectOption({ label: "Read 100 hours" });
+  await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Start focus" }).click();
   await page.getByRole("link", { name: "Today", exact: true }).click();
   await page.clock.fastForward(61000);
@@ -56,8 +71,13 @@ test("links a completed session to an investment and updates Today", async ({
   ).toBeVisible();
 });
 
-test("creates, shares and persists a countdown", async ({ page }) => {
-  await page.goto("/countdown/");
+test("creates, shares and persists a countdown", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("/countdown/?type=vacation");
+  await expect(page.getByLabel("Occasion")).toHaveValue("Vacation");
+  await expect(page.getByLabel("Color theme")).toHaveValue("ocean");
   await page.getByLabel("Event title").fill("Summer trip");
   await page.getByLabel("Date and time").fill("2030-07-01T09:30");
   await page
@@ -69,9 +89,26 @@ test("creates, shares and persists a countdown", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.getByLabel("Share link")).toHaveCount(0);
-  const cardDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download card" }).click();
-  expect((await cardDownload).suggestedFilename()).toBe("lifecanvas-card.png");
+  await checkAccessibility(page, browserName);
+  await expect(
+    page.locator(".lc-countdown-card .lc-countdown-artwork"),
+  ).toHaveAttribute("src", "/environments/ocean-escape.webp");
+  for (const [format, width, height] of [
+    ["square", 1080, 1080],
+    ["portrait", 1080, 1350],
+    ["landscape", 1200, 675],
+  ] as const) {
+    await page.getByLabel("Image format").selectOption(format);
+    const cardDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download card" }).click();
+    const image = await cardDownload;
+    expect(image.suggestedFilename()).toBe("lifecanvas-card.png");
+    const png = await readFile(await image.path());
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+      width,
+      height,
+    ]);
+  }
   await page
     .getByRole("button", { name: "Include event details and copy link" })
     .click();
@@ -85,6 +122,18 @@ test("creates, shares and persists a countdown", async ({ page }) => {
     await expect(
       recipient.getByRole("heading", { name: "Summer trip" }),
     ).toBeVisible();
+    await expect(
+      recipient.getByText("Vacation", { exact: true }).first(),
+    ).toBeVisible();
+    await recipient
+      .getByRole("button", { name: "Fullscreen", exact: true })
+      .click();
+    const presentation = recipient.getByRole("dialog", { name: "Summer trip" });
+    await expect(presentation).toBeVisible();
+    await presentation
+      .getByRole("button", { name: "Close fullscreen" })
+      .click();
+    await expect(presentation).toHaveCount(0);
     await recipient
       .getByRole("button", { name: "Save countdown", exact: true })
       .click();
@@ -139,7 +188,21 @@ test("mobile navigation, layout and core accessibility", async ({
     fullPage: true,
   });
   await checkAccessibility(page, browserName);
-  await page.getByRole("button", { name: "Open navigation" }).click();
+  const quickNav = page.getByRole("navigation", { name: "Quick navigation" });
+  await expect(
+    quickNav.getByRole("link", { name: "Focus Studio" }),
+  ).toHaveAttribute("aria-current", "page");
+  await quickNav.getByRole("link", { name: "Today" }).click();
+  await expect(quickNav.getByRole("link", { name: "Today" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.getByRole("button", { name: "More navigation" }).click();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Focus Studio" }),
+  ).toBeFocused();
   await page.getByRole("link", { name: "Life Visualizer" }).click();
   await expect(
     page.getByRole("heading", { name: "Life Visualizer" }),

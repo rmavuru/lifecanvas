@@ -5,6 +5,7 @@ export interface FocusRecord {
   category: string;
   goalId?: string;
   intention?: string;
+  source?: "manual";
 }
 export interface Goal {
   id: string;
@@ -12,11 +13,31 @@ export interface Goal {
   targetHours: number;
   createdAt: number;
 }
+export const countdownOccasions = [
+  "Custom event",
+  "Birthday",
+  "Anniversary",
+  "Wedding",
+  "Vacation",
+  "Exam",
+  "Holiday",
+  "Personal goal",
+] as const;
+
+export type CountdownOccasion = (typeof countdownOccasions)[number];
+
+export function isCountdownOccasion(
+  value: unknown,
+): value is CountdownOccasion {
+  return countdownOccasions.some((occasion) => occasion === value);
+}
+
 export interface CountdownEvent {
   id: string;
   title: string;
   date: string;
   theme: string;
+  occasion?: CountdownOccasion;
 }
 export interface Profile {
   name: string;
@@ -25,6 +46,10 @@ export interface Profile {
   milestones: { id: string; title: string; date: string }[];
   birthDate: string;
   horizonYears: number;
+  completedPriorities?: boolean[];
+  dailyFocusMinutes?: number;
+  visualizerPalette?: "fern" | "indigo" | "clay";
+  showVisualizerMilestones?: boolean;
 }
 export interface Workspace {
   sessions: FocusRecord[];
@@ -109,7 +134,8 @@ export function parseBackup(input: unknown): Workspace {
         number(s.durationMs, 1, 8.64e15) &&
         string(s.category) &&
         (s.goalId === undefined || string(s.goalId)) &&
-        (s.intention === undefined || string(s.intention)),
+        (s.intention === undefined || string(s.intention)) &&
+        (s.source === undefined || s.source === "manual"),
     ) ||
     !list(
       w.goals,
@@ -122,7 +148,11 @@ export function parseBackup(input: unknown): Workspace {
     !list(
       w.events,
       20000,
-      (e) => string(e.title) && date(e.date) && string(e.theme),
+      (e) =>
+        string(e.title) &&
+        date(e.date) &&
+        string(e.theme) &&
+        (e.occasion === undefined || isCountdownOccasion(e.occasion)),
     ) ||
     !record(p) ||
     !string(p.name) ||
@@ -132,6 +162,18 @@ export function parseBackup(input: unknown): Workspace {
     !Array.isArray(p.priorities) ||
     p.priorities.length !== 3 ||
     !p.priorities.every(string) ||
+    (p.completedPriorities !== undefined &&
+      (!Array.isArray(p.completedPriorities) ||
+        p.completedPriorities.length !== 3 ||
+        !p.completedPriorities.every((done) => typeof done === "boolean"))) ||
+    (p.dailyFocusMinutes !== undefined &&
+      (!number(p.dailyFocusMinutes, 5, 720) ||
+        !Number.isInteger(p.dailyFocusMinutes))) ||
+    (p.visualizerPalette !== undefined &&
+      (typeof p.visualizerPalette !== "string" ||
+        !["fern", "indigo", "clay"].includes(p.visualizerPalette))) ||
+    (p.showVisualizerMilestones !== undefined &&
+      typeof p.showVisualizerMilestones !== "boolean") ||
     (p.priorityDate !== undefined && !civilDate(p.priorityDate)) ||
     !list(p.milestones, 20000, (m) => string(m.title) && civilDate(m.date)) ||
     typeof w.theme !== "string" ||

@@ -130,3 +130,30 @@ test("a site URL with a path is rejected", async (context) => {
   const { generate } = await fixture(context, `${origin}/workspace/`);
   await assert.rejects(generate(), /SITE_URL must be the HTTP\(S\) origin/);
 });
+
+test("the app shell exposes standalone install metadata and matching icons", async (context) => {
+  const { dist, generate } = await fixture(context, "");
+  await generate();
+  assert.match(
+    await htmlFor(dist, "/"),
+    /rel="manifest" href="\/app\.webmanifest"/,
+  );
+  const manifest = JSON.parse(
+    await readFile(join(dist, "app.webmanifest"), "utf8"),
+  );
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.start_url, "/");
+  assert.deepEqual(
+    manifest.icons.map((icon) => icon.sizes),
+    ["192x192", "512x512"],
+  );
+  for (const { src, sizes } of manifest.icons) {
+    const png = await readFile(join(dist, src));
+    const [width, height] = sizes.split("x").map(Number);
+    assert.equal(png.toString("ascii", 1, 4), "PNG");
+    assert.deepEqual(
+      [png.readUInt32BE(16), png.readUInt32BE(20)],
+      [width, height],
+    );
+  }
+});

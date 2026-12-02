@@ -20,28 +20,6 @@ jobs:
       - run: npm test
       - run: npm run test:seo
       - run: npm run build
-  firefox:
-    name: Browser tests (firefox)
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    env:
-      LIFECANVAS_BROWSER: firefox
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps firefox
-      - name: Provide an audio output for Firefox
-        run: |
-          command -v pulseaudio || sudo apt-get install -y pulseaudio
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=lifecanvas
-          pactl set-default-sink lifecanvas
-      - run: npm run test:e2e
   browsers:
     name: Browser tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -49,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        browser: [chromium, firefox, webkit]
     container:
       # Match @playwright/test in package-lock.json.
       image: mcr.microsoft.com/playwright:v1.65.2-noble
@@ -63,4 +41,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Provide an audio output for Firefox
+        if: matrix.browser == 'firefox'
+        run: |
+          if ! command -v pulseaudio >/dev/null; then
+            apt-get update -o Acquire::Retries=2
+            apt-get install -y --no-install-recommends pulseaudio
+          fi
+          pulseaudio --system --daemonize=yes --disallow-exit=yes --exit-idle-time=-1 -n \
+            --load="module-native-protocol-unix socket=/tmp/lifecanvas-pulse.sock auth-anonymous=1" \
+            --load="module-null-sink sink_name=lifecanvas"
+          echo "PULSE_SERVER=unix:/tmp/lifecanvas-pulse.sock" >> "$GITHUB_ENV"
       - run: npm run test:e2e

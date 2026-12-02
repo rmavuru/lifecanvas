@@ -71,6 +71,11 @@
   justify-items: start;
 }
 
+.retention-hero > .retention-actions {
+  display: flex;
+  gap: 0.65rem;
+}
+
 .retention-hero p {
   max-width: 43ch;
   color: var(--muted, #506159);
@@ -239,7 +244,7 @@
 }
 
 .retention-form label,
-.retention-priorities label {
+.retention-visual-options > label:not(.retention-checkbox) {
   display: grid;
   gap: 0.35rem;
   width: 100%;
@@ -251,7 +256,8 @@
   font-weight: 550;
 }
 
-.retention input {
+.retention input:not([type="checkbox"]),
+.retention select {
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
@@ -330,6 +336,14 @@
 }
 
 .retention-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.32rem 0.55rem;
+  width: fit-content;
+  border-radius: 0.45rem;
+  background: var(--accent-soft);
+  color: var(--ink);
   font-size: 0.9rem;
   font-weight: 650;
 }
@@ -442,7 +456,7 @@
 .retention-time-grid {
   display: block;
   max-width: 100%;
-  width: auto;
+  width: 100%;
   height: auto;
 }
 
@@ -456,5 +470,308 @@
   .retention-heatmap span:not([data-level="future"]),
   .retention-swatch {
     border: 1px solid CanvasText;
+  }
+}
+
+.retention-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.retention-priority {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.retention input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+  cursor: pointer;
+}
+
+.retention input[type="checkbox"]:disabled {
+  cursor: default;
+}
+
+.retention-priority[data-done] input:not([type="checkbox"]) {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.retention-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.retention-focus-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--retention-bars), minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(0.22rem, 1.25vw, 0.65rem);
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.retention-focus-bars[data-compact] {
+  gap: clamp(2px, 0.45vw, 5px);
+}
+
+.retention-focus-bars li {
+  display: grid;
+  gap: 0.38rem;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.retention-focus-bars li[data-today] {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.retention-focus-bar {
+  display: flex;
+  align-items: end;
+  height: clamp(2.8rem, 7vw, 4.4rem);
+  background: var(--retention-grid-future);
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+
+.retention-focus-bars[data-compact] .retention-focus-bar {
+  height: 2.6rem;
+  border-radius: 0.2rem;
+}
+
+.retention-focus-bars li[data-future] .retention-focus-bar {
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+
+.retention-focus-bars li[data-today] .retention-focus-bar {
+  outline: 1px solid var(--retention-grid-past);
+  outline-offset: 1px;
+}
+
+.retention-focus-bar > span {
+  display: block;
+  background: var(--retention-grid-past);
+  width: 100%;
+}
+
+.retention-template {
+  grid-column: 1 / -1;
+}
+
+.retention-form .retention-template select {
+  max-width: 24rem;
+}
+
+.retention-share {
+  gap: 0.5rem;
+}
+
+.retention-share .lc-share-format {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.retention-share-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.4rem 0.75rem;
+  width: 100%;
+}
+
+.retention-visualizer {
+  --retention-grid-marker: #ffd16b;
+}
+
+.retention-visualizer[data-palette="indigo"] {
+  --retention-grid-past: #51479a;
+  --retention-grid-future: #e0ddf4;
+}
+
+.retention-visualizer[data-palette="clay"] {
+  --retention-grid-past: #a04d3a;
+  --retention-grid-future: #f0ded6;
+}
+
+[data-theme="dark"] .retention-visualizer {
+  --retention-grid-past: #8dd4bb;
+  --retention-grid-future: #334840;
+}
+
+[data-theme="dark"] .retention-visualizer[data-palette="indigo"] {
+  --retention-grid-past: #aaa1ff;
+  --retention-grid-future: #373353;
+}
+
+[data-theme="dark"] .retention-visualizer[data-palette="clay"] {
+  --retention-grid-past: #e89c85;
+  --retention-grid-future: #4d3531;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .retention-visualizer {
+    --retention-grid-past: #8dd4bb;
+    --retention-grid-future: #334840;
+  }
+
+  [data-theme="system"] .retention-visualizer[data-palette="indigo"] {
+    --retention-grid-past: #aaa1ff;
+    --retention-grid-future: #373353;
+  }
+
+  [data-theme="system"] .retention-visualizer[data-palette="clay"] {
+    --retention-grid-past: #e89c85;
+    --retention-grid-future: #4d3531;
+  }
+}
+
+.retention-visual-layout,
+.retention-visual-main,
+.retention-visual-options {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  width: 100%;
+  gap: 1rem;
+}
+
+.retention-visual-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.retention-visual-options {
+  justify-items: start;
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+
+.retention-visual-options > label:not(.retention-checkbox) {
+  max-width: 22rem;
+}
+
+.retention-visual-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.8rem;
+}
+
+.retention-time-legend {
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.retention-time-legend span:not(:first-child)[aria-hidden] {
+  margin-left: 0.25rem;
+}
+
+.retention-year-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.35rem, 1.3vw, 0.8rem);
+}
+
+.retention-month {
+  min-width: 0;
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  padding: clamp(0.5rem, 1.1vw, 0.8rem);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+
+.retention-month h3 {
+  font-size: 0.86rem;
+}
+
+.retention-month-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, 0.35vw, 4px);
+}
+
+.retention-month-days span {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: var(--retention-grid-future);
+}
+
+.retention-month-days span[data-elapsed] {
+  background: var(--retention-grid-past);
+}
+
+.retention-month-days span[data-marked]::after,
+.retention-milestone-key {
+  content: "";
+  width: 50%;
+  aspect-ratio: 1;
+  border-radius: 18%;
+  background: var(--retention-grid-marker);
+  outline: 1px solid #705020;
+  transform: rotate(45deg);
+}
+
+.retention-month-days span[data-marked]::after {
+  position: absolute;
+  inset: 25%;
+}
+
+.retention-milestone-key {
+  width: 0.6rem;
+}
+
+.retention-marker-list {
+  width: 100%;
+}
+
+@media (min-width: 38rem) {
+  .retention-year-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 74rem) {
+  .retention-visual-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 29%);
+    gap: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  .retention-visual-options {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    padding-top: 0;
+    padding-left: clamp(0.8rem, 2vw, 1.35rem);
+  }
+}
+
+@media (min-width: 80rem) {
+  .retention-year-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

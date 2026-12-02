@@ -8,15 +8,19 @@ test("runs a Pomodoro break and saves a stopwatch session with a custom category
   const timer = page.getByRole("timer");
   await expect(timer).toHaveText("01:00");
 
+  await page.getByRole("button", { name: "Session settings" }).click();
   await page.getByLabel("Break minutes").fill("1");
+  await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Start focus" }).click();
   await page.clock.fastForward(61_000);
   await expect(
     page.getByRole("button", { name: "Prepare break" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Session history" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Deep work" }),
   ).toHaveCount(1);
+  await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Prepare break" }).click();
   await expect(timer).toHaveText("01:00");
 
@@ -25,21 +29,26 @@ test("runs a Pomodoro break and saves a stopwatch session with a custom category
   await expect(
     page.getByRole("button", { name: "Prepare work" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Session history" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Deep work" }),
   ).toHaveCount(1);
+  await page.getByRole("button", { name: "Close panel" }).click();
 
   await page.getByRole("button", { name: "Stopwatch", exact: true }).click();
+  await page.getByRole("button", { name: "Session settings" }).click();
   await page.getByLabel("Add category", { exact: true }).fill("Drawing");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(
     page.getByRole("combobox", { name: "Category", exact: true }),
   ).toHaveValue("Drawing");
+  await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Start stopwatch" }).click();
   await page.clock.fastForward(10_000);
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(timer).toHaveText("00:10");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Session history" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Drawing" }),
   ).toContainText("00:10");
@@ -63,8 +72,11 @@ test("starts native ambient audio and controls the scene presentation", async ({
   });
   await page.goto("/focus/?environment=ocean-escape&sound=ocean");
   await expect(
-    page.getByRole("button", { name: /Ocean Escape/ }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("region", { name: "Focus timer" }),
+  ).toHaveAttribute("data-scene", "ocean-escape");
+  await page
+    .getByRole("button", { name: "Ambient sounds", exact: true })
+    .click();
   await page.getByRole("button", { name: "Play audio" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-audio-state",
@@ -84,6 +96,7 @@ test("starts native ambient audio and controls the scene presentation", async ({
     "suspended",
   );
 
+  await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Minimal timer mode" }).click();
   await expect(page.getByRole("group", { name: "Timer mode" })).toBeHidden();
   await expect(page.getByRole("timer")).toBeVisible();
@@ -98,6 +111,25 @@ test("starts native ambient audio and controls the scene presentation", async ({
     await expect(
       page.getByRole("button", { name: "Exit fullscreen" }),
     ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Environments", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Zen Garden Garden", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Use matching mix" }).click();
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(
+      page.getByRole("region", { name: "Focus timer" }),
+    ).toHaveAttribute("data-scene", "zen-garden");
+    await page
+      .getByRole("button", { name: "Ambient sounds", exact: true })
+      .click();
+    await expect(page.getByRole("slider", { name: "Forest" })).toHaveValue(
+      "42",
+    );
+    await page.getByRole("button", { name: "Close panel" }).click();
     await page.getByRole("button", { name: "Exit fullscreen" }).click();
     await expect(
       page.getByRole("button", { name: "Enter fullscreen" }),
@@ -113,6 +145,10 @@ test("surfaces Focus settings and opens the mixer from its utility page", async 
   await expect(
     page.getByRole("heading", { name: "Session settings" }),
   ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Session settings" }),
+  ).toBeFocused();
   await page
     .getByRole("button", { name: "Ambient sounds", exact: true })
     .click();
@@ -124,4 +160,74 @@ test("surfaces Focus settings and opens the mixer from its utility page", async 
   await expect(
     page.getByRole("heading", { name: "Ambient sounds" }),
   ).toBeFocused();
+});
+
+test("favorites and appearance persist and auto-hide keeps pause and exit accessible", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/focus/");
+  const scene = page.getByRole("region", { name: "Focus timer" });
+  await page.getByRole("button", { name: "Environments", exact: true }).click();
+  await page.getByRole("button", { name: "Favorite Ocean Escape" }).click();
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  const ocean = page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Ocean Escape Water" });
+  await ocean.click();
+  await expect(ocean).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await page.getByRole("button", { name: "Session settings" }).click();
+  await page.getByLabel("Timer typography").selectOption("mono");
+  await page.getByLabel("Hide secondary controls during a session").check();
+  await page.getByLabel(/Gentle scene motion/).check();
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await page.reload();
+  await expect(scene).toHaveAttribute("data-scene", "ocean-escape");
+  await expect(scene).toHaveAttribute("data-timer-font", "mono");
+  await page.getByRole("button", { name: "Environments", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Favorite Ocean Escape" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await scene.focus();
+  await page.keyboard.press("Space");
+  await page.clock.fastForward(5200);
+  await expect(page.getByRole("group", { name: "Focus tools" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Enter fullscreen" }),
+  ).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(
+    page.getByRole("button", { name: "Resume", exact: true }),
+  ).toBeVisible();
+});
+
+test("offers immersive fallback when native fullscreen is unavailable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Document.prototype, "fullscreenEnabled", {
+      get: () => false,
+    });
+  });
+  await page.goto("/focus/");
+  await page.getByRole("button", { name: "Enter fullscreen" }).click();
+  const scene = page.getByRole("region", { name: "Focus timer" });
+  await expect(scene).toHaveClass(/lc-focus-immersive/);
+  await page
+    .getByRole("button", { name: "Ambient sounds", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Ambient sounds" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("dialog", { name: "Ambient sounds" }),
+  ).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(scene).not.toHaveClass(/lc-focus-immersive/);
 });

@@ -108,9 +108,24 @@ function App() {
   const [page, setPage] = useState(pageFromLocation);
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusKey, setFocusKey] = useState(0);
+  const [immersive, setImmersive] = useState(false);
+  const [goalRequest, setGoalRequest] = useState<{ id: string; key: number }>();
+  const goalRequestSequence = useRef(0);
   const { workspace, ready, storageError, update } = useWorkspace();
   const main = useRef<HTMLElement>(null);
   const menu = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    sidebar.current?.querySelector("a")?.focus();
+    const desktop = window.matchMedia("(min-width: 761px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMenuOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [menuOpen]);
 
   useEffect(() => {
     const pop = () => {
@@ -142,7 +157,9 @@ function App() {
       history.pushState(null, "", hrefFor(next));
       setPage(next);
       window.scrollTo(0, 0);
-      main.current?.focus({ preventScroll: true });
+    }
+    if (next !== page || menuOpen) {
+      requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
     }
     setMenuOpen(false);
   };
@@ -154,8 +171,12 @@ function App() {
   );
 
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#content">
+    <div
+      className="app-shell"
+      data-page={page}
+      data-immersive={page === "focus" && immersive ? "true" : undefined}
+    >
+      <a className="skip-link" href="#content" inert={menuOpen}>
         Skip to content
       </a>
       <aside
@@ -170,28 +191,28 @@ function App() {
       >
         <a
           className="brand"
+          inert={menuOpen}
           href={hrefFor("focus")}
           onClick={(e) => navigate("focus", e)}
         >
           <img src="/icon.svg" alt="" width="36" height="36" /> LifeCanvas
         </a>
-        <button
-          ref={menu}
-          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={menuOpen}
-          aria-controls="workspace-nav"
-          className="menu-toggle icon-button"
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          {menuOpen ? (
-            <X aria-hidden="true" size={21} />
-          ) : (
-            <Menu aria-hidden="true" size={21} />
-          )}
-        </button>
+        {menuOpen && (
+          <button
+            type="button"
+            className="mobile-nav-dismiss"
+            aria-label="Dismiss navigation"
+            tabIndex={-1}
+            onClick={() => {
+              setMenuOpen(false);
+              menu.current?.focus();
+            }}
+          />
+        )}
         <div
           className={`side-content${menuOpen ? " open" : ""}`}
           id="workspace-nav"
+          ref={sidebar}
         >
           <nav aria-label="Main navigation">
             <p className="nav-label">Your workspace</p>
@@ -222,8 +243,49 @@ function App() {
             <p className="side-signature">Your day. Your time. Your life.</p>
           </div>
         </div>
+        <nav className="mobile-nav" aria-label="Quick navigation">
+          {pages.slice(0, 3).map(({ id, name, icon: Icon }, index) => (
+            <a
+              key={id}
+              href={hrefFor(id)}
+              aria-label={
+                id === "investments" ? "Goals: Life Investments" : name
+              }
+              aria-current={page === id ? "page" : undefined}
+              onClick={(event) => navigate(id, event)}
+              hidden={menuOpen}
+            >
+              <Icon size={20} aria-hidden="true" />
+              {["Focus", "Today", "Goals"][index]}
+            </a>
+          ))}
+          <button
+            ref={menu}
+            aria-label={menuOpen ? "Close navigation" : "More navigation"}
+            aria-expanded={menuOpen}
+            aria-controls="workspace-nav"
+            className="menu-toggle icon-button"
+            onClick={() => {
+              setMenuOpen(!menuOpen);
+              if (menuOpen) menu.current?.focus();
+            }}
+          >
+            {menuOpen ? (
+              <X aria-hidden="true" size={21} />
+            ) : (
+              <Menu aria-hidden="true" size={21} />
+            )}
+            <span>{menuOpen ? "Close" : "More"}</span>
+          </button>
+        </nav>
       </aside>
-      <main className="workspace" id="content" tabIndex={-1} ref={main}>
+      <main
+        className="workspace"
+        id="content"
+        tabIndex={-1}
+        ref={main}
+        inert={menuOpen}
+      >
         {storageError && (
           <div className="storage-warning" role="alert">
             LifeCanvas couldn’t save to this browser. Keep this tab open and
@@ -242,6 +304,9 @@ function App() {
                 sessions={workspace.sessions}
                 goals={workspace.goals}
                 onSession={saveSession}
+                onImmersiveChange={setImmersive}
+                visible={page === "focus"}
+                goalRequest={goalRequest}
               />
             </div>
             <Suspense
@@ -271,7 +336,15 @@ function App() {
                       profile: change(current.profile),
                     }));
                   }}
-                  navigateToFocus={() => navigate("focus")}
+                  navigateToFocus={(goalId) => {
+                    if (goalId)
+                      setGoalRequest({
+                        id: goalId,
+                        key: ++goalRequestSequence.current,
+                      });
+                    navigate("focus");
+                  }}
+                  onLogSession={saveSession}
                 />
               )}
               {page === "countdown" && (
@@ -301,7 +374,11 @@ function App() {
               <Settings
                 workspace={workspace}
                 update={update}
-                resetFocus={() => setFocusKey((key) => key + 1)}
+                resetFocus={() => {
+                  setGoalRequest(undefined);
+                  setImmersive(false);
+                  setFocusKey((key) => key + 1);
+                }}
               />
             )}
           </>

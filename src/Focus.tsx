@@ -1,20 +1,25 @@
-import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AudioLines,
   Check,
   Coffee,
   Flame,
+  Heart,
+  History,
+  Image,
   Maximize,
   Minimize,
   Pause,
   Play,
   RotateCcw,
   SkipForward,
+  SlidersHorizontal,
   SquareDashed,
   Trees,
   Umbrella,
   Waves,
+  X,
 } from "lucide-react";
 import type { FocusRecord, Goal } from "./data";
 import { AmbientMixer, silent, sounds } from "./ambient";
@@ -36,7 +41,9 @@ import {
   copyShareLink,
   downloadShareCard,
   readConfiguration,
+  type ShareFormat,
 } from "./share";
+import { ShareFormatSelect } from "./ShareFormatSelect";
 import "./focus.css";
 
 export const environments = [
@@ -48,6 +55,39 @@ export const environments = [
   ["grand-library", "Grand Library", "#3f3427", "Indoor"],
   ["tokyo-nights", "Tokyo Nights", "#39243e", "City"],
   ["alpine-retreat", "Alpine Retreat", "#304942", "Mountain"],
+] as const;
+
+type Environment = (typeof environments)[number];
+type Panel = "environments" | "sounds" | "session" | "history";
+
+const sceneMixes: Record<Environment[0], Partial<Levels>> = {
+  "misty-forest": { forest: 48, rain: 26 },
+  "rainy-cafe": { rain: 55, cafe: 25 },
+  "ocean-escape": { ocean: 55, brown: 24 },
+  "zen-garden": { forest: 42, brown: 18 },
+  "winter-cabin": { fireplace: 55, brown: 20 },
+  "grand-library": { brown: 44, fireplace: 16 },
+  "tokyo-nights": { rain: 46, cafe: 30 },
+  "alpine-retreat": { forest: 42, brown: 16 },
+};
+
+const soundPresets = [
+  ["Rainy café", sceneMixes["rainy-cafe"]],
+  ["Ocean hush", sceneMixes["ocean-escape"]],
+  ["Woodland", { forest: 45, fireplace: 27 }],
+] as const;
+
+const panels = [
+  ["environments", "Environments", Image],
+  ["sounds", "Ambient sounds", AudioLines],
+  ["session", "Session settings", SlidersHorizontal],
+  ["history", "Session history", History],
+] as const;
+
+const timerFonts = [
+  ["editorial", "Editorial"],
+  ["clean", "Modern"],
+  ["mono", "Monospace"],
 ] as const;
 
 const presets = [
@@ -96,6 +136,10 @@ type Preferences = {
   mute: boolean;
   appliedConfiguration?: string;
   pendingSessions: FocusRecord[];
+  favorites: Environment[0][];
+  timerFont: (typeof timerFonts)[number][0];
+  motion: boolean;
+  autoHide: boolean;
 };
 
 function defaultPreferences(): Preferences {
@@ -112,6 +156,10 @@ function defaultPreferences(): Preferences {
     volume: 65,
     mute: false,
     pendingSessions: [],
+    favorites: [],
+    timerFont: "editorial",
+    motion: false,
+    autoHide: false,
   };
 }
 
@@ -170,6 +218,9 @@ const clockFormat = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
   second: "2-digit",
 });
+const fullDateFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "full",
+});
 const historyFormat = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
@@ -181,15 +232,30 @@ export function Focus({
   sessions,
   goals,
   onSession,
+  onImmersiveChange,
+  goalRequest,
+  visible = true,
 }: {
   sessions: FocusRecord[];
   goals: Goal[];
   onSession: (session: FocusRecord) => Promise<boolean>;
+  onImmersiveChange?: (immersive: boolean) => void;
+  goalRequest?: { id: string; key: number };
+  visible?: boolean;
 }) {
   const [preferences, setPreferences] = useState(initialPreferences);
   const [now, setNow] = useState(Date.now);
   const [minimal, setMinimal] = useState(false);
   const [full, setFull] = useState(false);
+  const [fullscreenFallback, setFullscreenFallback] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(() => {
+    const path = window.location.pathname.replace(/\/$/, "");
+    return (!path || path === "/focus") &&
+      new URLSearchParams(window.location.search).get("panel") === "sounds"
+      ? "sounds"
+      : null;
+  });
+  const [quiet, setQuiet] = useState(false);
   const [mixing, setMixing] = useState(false);
   const [soundBusy, setSoundBusy] = useState(false);
   const [audioNotice, setAudioNotice] = useState("");
@@ -203,8 +269,16 @@ export function Focus({
   const [shareLink, setShareLink] = useState("");
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const studio = useRef<HTMLElement>(null);
-  const sessionSettings = useRef<HTMLHeadingElement>(null);
-  const soundSettings = useRef<HTMLHeadingElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  const panelTrigger = useRef<HTMLButtonElement | null>(null);
+  const quietTimeout = useRef<number | undefined>(undefined);
+  const handledGoal = useRef<number | undefined>(undefined);
+  const [previousEnvironment, setPreviousEnvironment] = useState<Environment>();
+  const [loadedEnvironment, setLoadedEnvironment] = useState<Environment[0]>();
+  const [favoriteScenesOnly, setFavoriteScenesOnly] = useState(false);
+  const [format, setFormat] = useState<ShareFormat>("square");
+  const [shareNotice, setShareNotice] = useState("");
   const mixer = useRef<AmbientMixer | null>(null);
   const saving = useRef<string | null>(null);
   const finalized = useRef<string | null>(null);
@@ -215,15 +289,124 @@ export function Focus({
   const active = timer.status === "running";
   const locked = active || timer.status === "paused";
 
+  const immersive = minimal || fullscreenFallback;
+  const controlsHidden = minimal || (quiet && active && preferences.autoHide);
+  const audioPlaying =
+    mixing &&
+    !preferences.mute &&
+    preferences.volume > 0 &&
+    Object.values(preferences.levels).some(Boolean);
+  const linkedGoal = goals.find(
+    ({ id }) => id === (timer.draft?.goalId ?? preferences.goalId),
+  );
+
   useEffect(() => {
-    const path = window.location.pathname.replace(/\/$/, "");
-    if (
-      (!path || path === "/focus") &&
-      new URLSearchParams(window.location.search).get("panel") === "sounds"
-    ) {
-      soundSettings.current?.focus();
+    onImmersiveChange?.(visible && (immersive || full));
+  }, [visible, immersive, full, onImmersiveChange]);
+
+  useEffect(() => {
+    if (visible) return;
+    dialog.current?.close();
+    panelTrigger.current = null;
+    setPanel(null);
+    setMinimal(false);
+    setFullscreenFallback(false);
+    setPreviousEnvironment(undefined);
+    if (document.fullscreenElement === studio.current) {
+      void document.exitFullscreen().catch(() => undefined);
     }
-  }, []);
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible || !panel || !dialog.current) return;
+    if (!dialog.current.open) dialog.current.showModal();
+    panelHeading.current?.focus();
+  }, [panel, visible]);
+
+  useEffect(() => {
+    if (!goalRequest || goalRequest.key === handledGoal.current) return;
+    handledGoal.current = goalRequest.key;
+    const goal = goals.find(({ id }) => id === goalRequest.id);
+    if (!goal) return;
+    if (locked) {
+      setNotice(
+        "Finish or reset the current session before starting another goal.",
+      );
+      return;
+    }
+    const instant = Date.now();
+    setNow(instant);
+    setNotice("");
+    setPreferences((current) => ({
+      ...current,
+      goalId: goal.id,
+      intention: "",
+      timer: start(newTimer("timer", "work", current.work), instant, {
+        category: current.category,
+        goalId: goal.id,
+      }),
+    }));
+  }, [goalRequest, goals, locked]);
+
+  function showPanel(next: Panel, trigger: HTMLButtonElement) {
+    panelTrigger.current = trigger;
+    setShareNotice("");
+    setPanel(next);
+  }
+
+  function closePanel() {
+    dialog.current?.close();
+    setPanel(null);
+    panelTrigger.current?.focus({ preventScroll: true });
+    panelTrigger.current = null;
+  }
+
+  const armAutoHide = useCallback(() => {
+    window.clearTimeout(quietTimeout.current);
+    setQuiet(false);
+    if (active && preferences.autoHide && !panel && !minimal) {
+      quietTimeout.current = window.setTimeout(() => {
+        if (
+          !studio.current?.querySelector(
+            ".lc-focus-modebar:focus-within, .lc-focus-dock:focus-within",
+          )
+        ) {
+          setQuiet(true);
+        }
+      }, 5000);
+    }
+  }, [active, preferences.autoHide, panel, minimal]);
+
+  useEffect(() => {
+    armAutoHide();
+    return () => window.clearTimeout(quietTimeout.current);
+  }, [armAutoHide]);
+
+  function restoreSecondaryControls() {
+    armAutoHide();
+    requestAnimationFrame(() => {
+      studio.current
+        ?.querySelector<HTMLButtonElement>(".lc-focus-dock button")
+        ?.focus();
+    });
+  }
+
+  function selectEnvironment(environment: Environment) {
+    if (environment[0] === selectedEnvironment[0]) return;
+    setPreviousEnvironment(selectedEnvironment);
+    setShareLink("");
+    setShareNotice("");
+    update({ environment: environment[0] });
+  }
+
+  function toggleFavorite(id: Environment[0]) {
+    setPreferences((current) => ({
+      ...current,
+      favorites: current.favorites.includes(id)
+        ? current.favorites.filter((favorite) => favorite !== id)
+        : [...current.favorites, id],
+    }));
+  }
 
   function update(fields: Partial<Preferences>) {
     setPreferences((current) => ({ ...current, ...fields }));
@@ -444,16 +627,19 @@ export function Focus({
     try {
       if (full) {
         await document.exitFullscreen();
-      } else if (studio.current?.requestFullscreen) {
+      } else if (fullscreenFallback) {
+        setFullscreenFallback(false);
+      } else if (
+        studio.current?.requestFullscreen &&
+        document.fullscreenEnabled
+      ) {
         await studio.current.requestFullscreen();
       } else {
-        setMinimal(true);
-        setNotice(
-          "Fullscreen is unavailable on this browser. Minimal mode is on.",
-        );
+        setFullscreenFallback(true);
       }
     } catch {
-      setNotice("Fullscreen could not be opened.");
+      if (!full) setFullscreenFallback(true);
+      else setNotice("Fullscreen could not be closed.");
     }
   }
 
@@ -498,14 +684,45 @@ export function Focus({
     }
   }
 
+  async function exportEnvironment() {
+    try {
+      await downloadShareCard({
+        eyebrow: "Focus environment",
+        title: selectedEnvironment[1],
+        detail: "Focus Studio",
+        artwork: selectedEnvironment[0],
+        format,
+      });
+    } catch {
+      setShareNotice("The scene card could not be downloaded.");
+    }
+  }
+
+  function handleSceneKey(event: KeyboardEvent<HTMLElement>) {
+    if (panel) return;
+    if (event.key === "Escape" && (minimal || fullscreenFallback)) {
+      setMinimal(false);
+      setFullscreenFallback(false);
+      return;
+    }
+    if (
+      event.target === event.currentTarget &&
+      event.code === "Space" &&
+      timer.mode !== "clock"
+    ) {
+      event.preventDefault();
+      handlePrimary();
+    }
+  }
+
   async function shareEnvironment() {
     const url = configurationUrl("/", "environment", selectedEnvironment[0]);
     setShareLink(url);
     try {
       await copyShareLink(url);
-      setNotice("Environment link copied");
+      setShareNotice("Environment link copied");
     } catch {
-      setNotice("Select the environment link to copy it.");
+      setShareNotice("Select the environment link to copy it.");
     }
   }
 
@@ -564,53 +781,65 @@ export function Focus({
 
   return (
     <div className="lc-focus">
-      <header className="lc-focus-intro">
-        <h1>Focus Studio</h1>
-        <p>A quiet space to do what matters.</p>
-        <div className="lc-focus-shortcuts">
-          <button
-            type="button"
-            className="lc-focus-secondary"
-            onClick={() => sessionSettings.current?.focus()}
-          >
-            Session settings
-          </button>
-          <button
-            type="button"
-            className="lc-focus-secondary"
-            onClick={() => soundSettings.current?.focus()}
-          >
-            Ambient sounds
-          </button>
-        </div>
-      </header>
-
+      <h1 className="lc-focus-visually-hidden">Focus Studio</h1>
       <section
         ref={studio}
-        className={`lc-focus-scene${minimal ? " lc-focus-minimal" : ""}${full ? " lc-focus-full" : ""}`}
+        className={`lc-focus-scene${immersive ? " lc-focus-immersive" : ""}`}
         aria-label="Focus timer"
-        style={
-          {
-            backgroundColor: selectedEnvironment[2],
-            "--scene-image": `url('/environments/${selectedEnvironment[0]}.webp')`,
-            ...(selectedEnvironment[0] === "misty-forest" && {
-              "--scene-image-mobile":
-                "url('/environments/misty-forest-mobile.webp')",
-            }),
-          } as CSSProperties
-        }
+        aria-keyshortcuts={timer.mode !== "clock" ? "Space Escape" : "Escape"}
+        tabIndex={0}
+        data-scene={selectedEnvironment[0]}
+        data-timer-font={preferences.timerFont}
+        onKeyDown={handleSceneKey}
+        onPointerMove={(event) => {
+          if (event.pointerType === "mouse" && active && preferences.autoHide)
+            armAutoHide();
+        }}
+        onFocus={(event) => {
+          if (!(
+            event.target instanceof HTMLElement &&
+            event.target.classList.contains("lc-focus-reveal")
+          ))
+            armAutoHide();
+        }}
+        style={{ "--scene-color": selectedEnvironment[2] } as CSSProperties}
       >
+        {visible &&
+          previousEnvironment &&
+          previousEnvironment[0] !== selectedEnvironment[0] && (
+            <ScenePicture environment={previousEnvironment} previous />
+          )}
+        {visible && (
+          <ScenePicture
+            key={selectedEnvironment[0]}
+            environment={selectedEnvironment}
+            ready={
+              !previousEnvironment ||
+              loadedEnvironment === selectedEnvironment[0]
+            }
+            motion={preferences.motion}
+            onLoad={() => setLoadedEnvironment(selectedEnvironment[0])}
+          />
+        )}
         <div className="lc-focus-scene-head">
-          <span className="lc-focus-scene-name">
-            <span aria-hidden="true">
-              <Trees size={16} />
-            </span>
+          <button
+            className="lc-focus-scene-name"
+            type="button"
+            aria-label={`${selectedEnvironment[1]} · Browse environments`}
+            aria-haspopup="dialog"
+            onClick={(event) => showPanel("environments", event.currentTarget)}
+            hidden={controlsHidden}
+          >
+            <Image size={16} aria-hidden="true" />
             {selectedEnvironment[1]}
-          </span>
+          </button>
           <div className="lc-focus-icons">
             <button
               type="button"
-              onClick={() => setMinimal(!minimal)}
+              onClick={() => {
+                setMinimal(!minimal);
+                setQuiet(false);
+              }}
               aria-pressed={minimal}
               aria-label={
                 minimal ? "Show all timer controls" : "Minimal timer mode"
@@ -622,11 +851,17 @@ export function Focus({
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
-              aria-pressed={full}
-              aria-label={full ? "Exit fullscreen" : "Enter fullscreen"}
-              title={full ? "Exit fullscreen" : "Fullscreen"}
+              aria-pressed={full || fullscreenFallback}
+              aria-label={
+                full || fullscreenFallback
+                  ? "Exit fullscreen"
+                  : "Enter fullscreen"
+              }
+              title={
+                full || fullscreenFallback ? "Exit fullscreen" : "Fullscreen"
+              }
             >
-              {full ? (
+              {full || fullscreenFallback ? (
                 <Minimize size={18} aria-hidden="true" />
               ) : (
                 <Maximize size={18} aria-hidden="true" />
@@ -635,29 +870,40 @@ export function Focus({
           </div>
         </div>
         <div className="lc-focus-center">
-          <div className="lc-focus-modes" role="group" aria-label="Timer mode">
-            {modes.map((mode) => (
-              <button
-                type="button"
-                key={mode}
-                aria-pressed={timer.mode === mode}
-                disabled={locked && timer.mode !== mode}
-                onClick={() => {
-                  if (mode !== timer.mode) selectMode(mode);
-                }}
-              >
-                {modeLabels[mode]}
-              </button>
-            ))}
+          <div className="lc-focus-modebar">
+            <div
+              className="lc-focus-modes"
+              role="group"
+              aria-label="Timer mode"
+              hidden={controlsHidden}
+            >
+              {modes.map((mode) => (
+                <button
+                  type="button"
+                  key={mode}
+                  aria-pressed={timer.mode === mode}
+                  disabled={locked && timer.mode !== mode}
+                  onClick={() => {
+                    if (mode !== timer.mode) selectMode(mode);
+                  }}
+                >
+                  {modeLabels[mode]}
+                </button>
+              ))}
+            </div>
           </div>
           <div
             className="lc-focus-timer"
+            data-long={timer.mode !== "clock" && display.length > 5}
             role="timer"
             aria-label={timer.mode === "clock" ? "Local time" : "Session time"}
           >
             {display}
           </div>
           <p className="lc-focus-timer-label">{displayLabel}</p>
+          {timer.mode === "clock" && !controlsHidden && (
+            <p className="lc-focus-clock-date">{fullDateFormat.format(now)}</p>
+          )}
           {timer.mode !== "clock" && (
             <div className="lc-focus-actions">
               <button
@@ -706,429 +952,675 @@ export function Focus({
             </div>
           )}
         </div>
-        {preferences.intention && (
+        {!controlsHidden && (preferences.intention || linkedGoal) && (
           <p className="lc-focus-scene-intention">
-            {timer.draft?.intention ?? preferences.intention}
+            {timer.draft?.intention ??
+              (preferences.intention || linkedGoal?.title)}
           </p>
         )}
-      </section>
-
-      <div className="lc-focus-live">
-        <span role="status">
-          {notice}
-          {storageIssue && " Timer settings could not be saved on this device."}
-          {sessionSaveFailed &&
-            " The completed session is waiting to be saved."}
-        </span>
-        {sessionSaveFailed && (
-          <button
-            className="lc-focus-secondary"
-            type="button"
-            onClick={() => setSessionSaveFailed(false)}
-          >
-            Retry save
-          </button>
-        )}
-      </div>
-
-      <section
-        className="lc-focus-strip"
-        aria-labelledby="lc-environment-label"
-      >
-        <div className="lc-focus-section-heading">
-          <div>
-            <h2 id="lc-environment-label">Environments</h2>
-            <p>Set the scene for your session.</p>
-          </div>
-          <button
-            className="lc-focus-secondary"
-            type="button"
-            onClick={() => void shareEnvironment()}
-          >
-            Share scene
-          </button>
-        </div>
-        {shareLink && (
-          <label className="lc-focus-share-url">
-            Environment share link
-            <input
-              readOnly
-              value={shareLink}
-              onFocus={(event) => event.target.select()}
-            />
-          </label>
-        )}
-        <div className="lc-focus-env-grid">
-          {environments.map(([key, title, color, type]) => (
+        <div
+          className="lc-focus-live"
+          hidden={!notice && !storageIssue && !sessionSaveFailed}
+        >
+          <span role="status">
+            {notice}
+            {storageIssue &&
+              " Timer settings could not be saved on this device."}
+            {sessionSaveFailed &&
+              " The completed session is waiting to be saved."}
+          </span>
+          {sessionSaveFailed && (
             <button
-              type="button"
-              className="lc-focus-env"
-              key={key}
-              aria-pressed={key === selectedEnvironment[0]}
-              onClick={() => {
-                setShareLink("");
-                update({ environment: key });
-              }}
-            >
-              <span
-                className="lc-focus-thumb"
-                style={{ backgroundColor: color }}
-              >
-                <img
-                  src={`/environments/thumbnails/${key}.webp`}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  width="180"
-                  height="95"
-                />
-                {key === selectedEnvironment[0] && (
-                  <span className="lc-focus-selection" aria-hidden="true">
-                    <Check size={13} />
-                  </span>
-                )}
-              </span>
-              <span className="lc-focus-env-name">{title}</span>
-              <span className="lc-focus-env-type">{type}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <div className="lc-focus-lower">
-        <section className="lc-focus-panel" aria-labelledby="lc-sound-label">
-          <div className="lc-focus-section-heading">
-            <div>
-              <h2 id="lc-sound-label" ref={soundSettings} tabIndex={-1}>
-                Ambient sounds
-              </h2>
-              <p>Build a soundscape of your own.</p>
-            </div>
-            <button
-              type="button"
               className="lc-focus-secondary"
-              disabled={soundBusy}
-              onClick={() => void toggleSound()}
+              type="button"
+              onClick={() => setSessionSaveFailed(false)}
             >
-              {mixing ? "Stop audio" : "Play audio"}
+              Retry save
             </button>
-          </div>
-          {audioNotice && (
-            <p className="lc-focus-audio-notice" role="status">
-              {audioNotice}
-            </p>
           )}
-          {!audioNotice &&
-            mixing &&
-            (preferences.mute ||
-              preferences.volume === 0 ||
-              !Object.values(preferences.levels).some(Boolean)) && (
-              <p className="lc-focus-audio-notice" role="status">
-                Audio is silent. Check mute, master volume, and the individual
-                sound levels.
-              </p>
-            )}
+        </div>
+        <div className="lc-focus-tools">
+          {!minimal && controlsHidden && (
+            <button
+              className="lc-focus-reveal"
+              type="button"
+              onClick={restoreSecondaryControls}
+            >
+              Show controls
+            </button>
+          )}
           <div
-            className="lc-focus-chips"
+            className="lc-focus-dock"
             role="group"
-            aria-label="Sound presets"
+            aria-label="Focus tools"
+            hidden={controlsHidden}
           >
-            <button
-              type="button"
-              onClick={() =>
-                update({
-                  levels: { ...silent, rain: 55, cafe: 25 },
-                  mute: false,
-                })
-              }
-            >
-              Rainy café
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                update({
-                  levels: { ...silent, ocean: 55, brown: 24 },
-                  mute: false,
-                })
-              }
-            >
-              Ocean hush
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                update({
-                  levels: { ...silent, forest: 45, fireplace: 27 },
-                  mute: false,
-                })
-              }
-            >
-              Woodland
-            </button>
-          </div>
-          <div className="lc-focus-master">
-            <label>
-              Master volume{" "}
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={preferences.volume}
-                onChange={(event) =>
-                  update({ volume: Number(event.target.value) })
-                }
-              />
-            </label>
-            <button
-              type="button"
-              className="lc-focus-secondary"
-              aria-pressed={preferences.mute}
-              onClick={() => update({ mute: !preferences.mute })}
-            >
-              {preferences.mute ? "Unmute" : "Mute"}
-            </button>
-          </div>
-          <div className="lc-focus-tracks">
-            {sounds.map(([key, name]) => {
-              const Icon = soundIcons[key];
-              return (
-                <label key={key}>
-                  <Icon aria-hidden="true" size={18} strokeWidth={1.7} />
-                  {name}
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={preferences.levels[key]}
-                    onChange={(event) =>
-                      update({
-                        levels: {
-                          ...preferences.levels,
-                          [key]: Number(event.target.value),
-                        },
-                      })
-                    }
-                  />
-                </label>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="lc-focus-panel" aria-labelledby="lc-session-label">
-          <div className="lc-focus-section-heading">
-            <div>
-              <h2 id="lc-session-label" ref={sessionSettings} tabIndex={-1}>
-                Session settings
-              </h2>
-              <p>Give your time a direction.</p>
-            </div>
-          </div>
-          <fieldset disabled={locked} className="lc-focus-settings">
-            <legend className="lc-focus-visually-hidden">
-              Settings apply to the next session
-            </legend>
-            <div
-              className="lc-focus-chips"
-              role="group"
-              aria-label="Activity presets"
-            >
-              {presets.map((preset) => (
-                <button
-                  key={preset[0]}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                >
-                  {preset[1]}
-                </button>
-              ))}
-            </div>
-            <div className="lc-focus-form-row">
-              <label>
-                Work minutes{" "}
-                <input
-                  type="number"
-                  min="1"
-                  max="180"
-                  key={preferences.work}
-                  defaultValue={preferences.work}
-                  onBlur={(event) => {
-                    const value = duration(
-                      event.target.value,
-                      preferences.work,
-                    );
-                    event.target.value = String(value);
-                    if (value !== preferences.work)
-                      changeDuration("work", value);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                />
-              </label>
-              <label>
-                Break minutes{" "}
-                <input
-                  type="number"
-                  min="1"
-                  max="180"
-                  key={preferences.rest}
-                  defaultValue={preferences.rest}
-                  onBlur={(event) => {
-                    const value = duration(
-                      event.target.value,
-                      preferences.rest,
-                    );
-                    event.target.value = String(value);
-                    if (value !== preferences.rest)
-                      changeDuration("rest", value);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                />
-              </label>
-            </div>
-            <label>
-              Intention{" "}
-              <input
-                type="text"
-                value={preferences.intention}
-                maxLength={100}
-                onChange={(event) => update({ intention: event.target.value })}
-                placeholder="What will you focus on?"
-              />
-            </label>
-            <label>
-              Category{" "}
-              <select
-                value={preferences.category}
-                onChange={(event) => update({ category: event.target.value })}
-              >
-                {preferences.categories.map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-            </label>
-            <form
-              className="lc-focus-form-row lc-focus-category"
-              onSubmit={addCategory}
-            >
-              <label>
-                Add category{" "}
-                <input
-                  value={customCategory}
-                  onChange={(event) => setCustomCategory(event.target.value)}
-                  maxLength={40}
-                />
-              </label>
+            {panels.map(([key, label, Icon]) => (
               <button
-                type="submit"
-                className="lc-focus-secondary"
-                disabled={!customCategory.trim()}
-              >
-                Add
-              </button>
-            </form>
-            <label>
-              Life Investment{" "}
-              <select
-                value={
-                  goals.some((goal) => goal.id === preferences.goalId)
-                    ? preferences.goalId
-                    : ""
+                key={key}
+                type="button"
+                aria-label={label}
+                aria-haspopup="dialog"
+                className={
+                  key === "sounds" && audioPlaying
+                    ? "lc-focus-audio-on"
+                    : undefined
                 }
-                onChange={(event) => update({ goalId: event.target.value })}
+                onClick={(event) => showPanel(key, event.currentTarget)}
               >
-                <option value="">No linked goal</option>
-                {goals.map(({ id, title }) => (
-                  <option key={id} value={id}>
-                    {title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </fieldset>
-          <button
-            type="button"
-            className="lc-focus-secondary lc-focus-notify"
-            disabled={notifications}
-            onClick={() => void enableNotifications()}
-          >
-            {notifications ? "Notifications enabled" : "Enable notifications"}
-          </button>
-        </section>
-      </div>
-
-      <section
-        className="lc-focus-panel lc-focus-history"
-        aria-labelledby="lc-history-label"
-      >
-        <div className="lc-focus-section-heading">
-          <div>
-            <h2 id="lc-history-label">Session history</h2>
-            <p>Time spent on what matters to you.</p>
+                <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+                <span aria-hidden="true">
+                  {key === "sounds"
+                    ? "Sounds"
+                    : key === "session"
+                      ? "Session"
+                      : key === "history"
+                        ? "History"
+                        : label}
+                </span>
+              </button>
+            ))}
           </div>
-          {sessions.length > 5 && (
-            <button
-              className="lc-focus-secondary"
-              type="button"
-              aria-expanded={historyExpanded}
-              onClick={() => setHistoryExpanded(!historyExpanded)}
-            >
-              {historyExpanded ? "Show less" : "View all"}
-            </button>
-          )}
         </div>
-        {sessions.length === 0 ? (
-          <p className="lc-focus-empty">
-            Your first completed session will appear here.
-          </p>
-        ) : (
-          <ul>
-            {[...sessions]
-              .sort((a, b) => b.completedAt - a.completedAt)
-              .slice(0, historyExpanded ? undefined : 5)
-              .map((item) => (
-                <li key={item.id}>
-                  <div>
-                    <strong>{item.category}</strong>
-                    {item.intention && <p>{item.intention}</p>}
-                    <time dateTime={new Date(item.completedAt).toISOString()}>
-                      {historyFormat.format(item.completedAt)}
-                    </time>
-                  </div>
-                  <div>
-                    <span>{formatTimer(item.durationMs, false)}</span>
+        <dialog
+          ref={dialog}
+          className={`lc-focus-dialog${panel === "environments" ? " lc-focus-dialog-wide" : ""}`}
+          aria-labelledby="lc-focus-panel-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            closePanel();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closePanel();
+          }}
+        >
+          <div className="lc-focus-dialog-content">
+            <header className="lc-focus-dialog-head">
+              <h2 id="lc-focus-panel-title" tabIndex={-1} ref={panelHeading}>
+                {panels.find(([name]) => name === panel)?.[1]}
+              </h2>
+              <button
+                className="lc-focus-close"
+                type="button"
+                aria-label="Close panel"
+                onClick={closePanel}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </header>
+            <div className="lc-focus-dialog-body">
+              {panel === "environments" && (
+                <div>
+                  <div className="lc-focus-environment-actions">
                     <button
                       className="lc-focus-secondary"
                       type="button"
-                      aria-label={`Download ${item.category} achievement card`}
+                      aria-pressed={favoriteScenesOnly}
+                      onClick={() => setFavoriteScenesOnly(!favoriteScenesOnly)}
+                    >
+                      <Heart size={16} aria-hidden="true" /> Favorites
+                    </button>
+                    <button
+                      className="lc-focus-secondary"
+                      type="button"
                       onClick={() =>
-                        void Promise.resolve()
-                          .then(() =>
-                            downloadShareCard({
-                              eyebrow: "FOCUS SESSION",
-                              title: "Time well spent",
-                              detail: `${formatTimer(item.durationMs, false)} · ${item.category}`,
-                            }),
-                          )
-                          .catch(() =>
-                            setNotice(
-                              "The achievement card could not be downloaded.",
-                            ),
-                          )
+                        update({
+                          levels: {
+                            ...silent,
+                            ...sceneMixes[selectedEnvironment[0]],
+                          },
+                          mute: false,
+                        })
                       }
                     >
-                      Share card
+                      Use matching mix
                     </button>
                   </div>
-                </li>
-              ))}
-          </ul>
-        )}
+                  {favoriteScenesOnly && preferences.favorites.length === 0 && (
+                    <p className="lc-focus-empty">
+                      Favorite a scene to find it here.
+                    </p>
+                  )}
+                  <div className="lc-focus-env-grid">
+                    {environments
+                      .filter(
+                        ([key]) =>
+                          !favoriteScenesOnly ||
+                          preferences.favorites.includes(key),
+                      )
+                      .map((environment) => {
+                        const [key, title, color, type] = environment;
+                        const favorite = preferences.favorites.includes(key);
+                        const selected = key === selectedEnvironment[0];
+                        return (
+                          <div key={key} className="lc-focus-env-item">
+                            <button
+                              type="button"
+                              className="lc-focus-env"
+                              aria-pressed={selected}
+                              onClick={() => selectEnvironment(environment)}
+                            >
+                              <span
+                                className="lc-focus-thumb"
+                                style={{ backgroundColor: color }}
+                              >
+                                <img
+                                  src={`/environments/thumbnails/${key}.webp`}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                  width="320"
+                                  height="180"
+                                />
+                                {selected && (
+                                  <span
+                                    className="lc-focus-selection"
+                                    aria-hidden="true"
+                                  >
+                                    <Check size={14} />
+                                  </span>
+                                )}
+                              </span>
+                              <span className="lc-focus-env-name">{title}</span>
+                              <span className="lc-focus-env-type">{type}</span>
+                            </button>
+                            <button
+                              className="lc-focus-favorite"
+                              type="button"
+                              aria-label={`Favorite ${title}`}
+                              aria-pressed={favorite}
+                              onClick={() => toggleFavorite(key)}
+                            >
+                              <Heart
+                                size={18}
+                                fill={favorite ? "currentColor" : "none"}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        );
+                      })}
+                  </div>
+                  <div className="lc-focus-share-actions">
+                    <ShareFormatSelect value={format} onChange={setFormat} />
+                    <button
+                      className="lc-focus-secondary"
+                      type="button"
+                      onClick={() => void exportEnvironment()}
+                    >
+                      Download scene
+                    </button>
+                    <button
+                      className="lc-focus-secondary"
+                      type="button"
+                      onClick={() => void shareEnvironment()}
+                    >
+                      Share scene
+                    </button>
+                  </div>
+                  {shareLink && (
+                    <label className="lc-focus-share-url">
+                      Environment share link
+                      <input
+                        readOnly
+                        value={shareLink}
+                        onFocus={(event) => event.target.select()}
+                      />
+                    </label>
+                  )}
+                  {shareNotice && (
+                    <p className="lc-focus-audio-notice" role="status">
+                      {shareNotice}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {panel === "sounds" && (
+                <div>
+                  <div className="lc-focus-sound-top">
+                    <p>
+                      {audioPlaying
+                        ? "Audio playing"
+                        : mixing
+                          ? "Audio silent"
+                          : "Audio off"}
+                    </p>
+                    <button
+                      type="button"
+                      className="lc-focus-secondary lc-focus-strong"
+                      disabled={soundBusy}
+                      onClick={() => void toggleSound()}
+                    >
+                      {mixing ? "Stop audio" : "Play audio"}
+                    </button>
+                  </div>
+                  {audioNotice && (
+                    <p className="lc-focus-audio-notice" role="status">
+                      {audioNotice}
+                    </p>
+                  )}
+                  {!audioNotice &&
+                    mixing &&
+                    (preferences.mute ||
+                      preferences.volume === 0 ||
+                      !Object.values(preferences.levels).some(Boolean)) && (
+                      <p className="lc-focus-audio-notice" role="status">
+                        Audio is silent. Check mute, master volume, and the
+                        individual sound levels.
+                      </p>
+                    )}
+                  <div
+                    className="lc-focus-chips"
+                    role="group"
+                    aria-label="Sound presets"
+                  >
+                    {soundPresets.map(([label, levels]) => (
+                      <button
+                        type="button"
+                        key={label}
+                        onClick={() =>
+                          update({
+                            levels: { ...silent, ...levels },
+                            mute: false,
+                          })
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        update({
+                          levels: {
+                            ...silent,
+                            ...sceneMixes[selectedEnvironment[0]],
+                          },
+                          mute: false,
+                        })
+                      }
+                    >
+                      Match scene
+                    </button>
+                  </div>
+                  <div className="lc-focus-master">
+                    <label>
+                      Master volume{" "}
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={preferences.volume}
+                        onChange={(event) =>
+                          update({ volume: Number(event.target.value) })
+                        }
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="lc-focus-secondary"
+                      aria-pressed={preferences.mute}
+                      onClick={() => update({ mute: !preferences.mute })}
+                    >
+                      {preferences.mute ? "Unmute" : "Mute"}
+                    </button>
+                  </div>
+                  <div className="lc-focus-tracks">
+                    {sounds.map(([key, name]) => {
+                      const Icon = soundIcons[key];
+                      return (
+                        <label
+                          key={key}
+                          data-active={preferences.levels[key] > 0}
+                        >
+                          <Icon
+                            aria-hidden="true"
+                            size={18}
+                            strokeWidth={1.7}
+                          />
+                          {name}
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={preferences.levels[key]}
+                            onChange={(event) =>
+                              update({
+                                levels: {
+                                  ...preferences.levels,
+                                  [key]: Number(event.target.value),
+                                },
+                              })
+                            }
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {panel === "session" && (
+                <div>
+                  {locked && (
+                    <p className="lc-focus-lock-note">
+                      Timer details can be changed after the session ends or is
+                      reset.
+                    </p>
+                  )}
+                  <fieldset disabled={locked} className="lc-focus-settings">
+                    <legend className="lc-focus-visually-hidden">
+                      Settings apply to the next session
+                    </legend>
+                    <div
+                      className="lc-focus-chips"
+                      role="group"
+                      aria-label="Activity presets"
+                    >
+                      {presets.map((preset) => (
+                        <button
+                          key={preset[0]}
+                          type="button"
+                          onClick={() => applyPreset(preset)}
+                        >
+                          {preset[1]}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="lc-focus-form-row">
+                      <label>
+                        Work minutes{" "}
+                        <input
+                          type="number"
+                          min="1"
+                          max="180"
+                          key={preferences.work}
+                          defaultValue={preferences.work}
+                          onBlur={(event) => {
+                            const value = duration(
+                              event.target.value,
+                              preferences.work,
+                            );
+                            event.target.value = String(value);
+                            if (value !== preferences.work)
+                              changeDuration("work", value);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter")
+                              event.currentTarget.blur();
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Break minutes{" "}
+                        <input
+                          type="number"
+                          min="1"
+                          max="180"
+                          key={preferences.rest}
+                          defaultValue={preferences.rest}
+                          onBlur={(event) => {
+                            const value = duration(
+                              event.target.value,
+                              preferences.rest,
+                            );
+                            event.target.value = String(value);
+                            if (value !== preferences.rest)
+                              changeDuration("rest", value);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter")
+                              event.currentTarget.blur();
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <label>
+                      Intention{" "}
+                      <input
+                        type="text"
+                        value={preferences.intention}
+                        maxLength={100}
+                        onChange={(event) =>
+                          update({ intention: event.target.value })
+                        }
+                        placeholder="What will you focus on?"
+                      />
+                    </label>
+                    <label>
+                      Category{" "}
+                      <select
+                        value={preferences.category}
+                        onChange={(event) =>
+                          update({ category: event.target.value })
+                        }
+                      >
+                        {preferences.categories.map((name) => (
+                          <option key={name}>{name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <form
+                      className="lc-focus-form-row lc-focus-category"
+                      onSubmit={addCategory}
+                    >
+                      <label>
+                        Add category{" "}
+                        <input
+                          value={customCategory}
+                          onChange={(event) =>
+                            setCustomCategory(event.target.value)
+                          }
+                          maxLength={40}
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="lc-focus-secondary"
+                        disabled={!customCategory.trim()}
+                      >
+                        Add
+                      </button>
+                    </form>
+                    <label>
+                      Life Investment{" "}
+                      <select
+                        value={
+                          goals.some((goal) => goal.id === preferences.goalId)
+                            ? preferences.goalId
+                            : ""
+                        }
+                        onChange={(event) =>
+                          update({ goalId: event.target.value })
+                        }
+                      >
+                        <option value="">No linked goal</option>
+                        {goals.map(({ id, title }) => (
+                          <option key={id} value={id}>
+                            {title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </fieldset>
+                  <button
+                    type="button"
+                    className="lc-focus-secondary lc-focus-notify"
+                    disabled={notifications}
+                    onClick={() => void enableNotifications()}
+                  >
+                    {notifications
+                      ? "Notifications enabled"
+                      : "Enable notifications"}
+                  </button>
+                  <fieldset className="lc-focus-settings lc-focus-appearance">
+                    <legend>Appearance</legend>
+                    <label>
+                      Timer typography
+                      <select
+                        value={preferences.timerFont}
+                        onChange={(event) =>
+                          update({
+                            timerFont: event.target
+                              .value as Preferences["timerFont"],
+                          })
+                        }
+                      >
+                        {timerFonts.map(([key, name]) => (
+                          <option key={key} value={key}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="lc-focus-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={preferences.autoHide}
+                        onChange={(event) =>
+                          update({ autoHide: event.target.checked })
+                        }
+                      />
+                      Hide secondary controls during a session
+                    </label>
+                    <label className="lc-focus-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={preferences.motion}
+                        onChange={(event) =>
+                          update({ motion: event.target.checked })
+                        }
+                      />
+                      Gentle scene motion in Misty Forest and Ocean Escape
+                    </label>
+                  </fieldset>
+                </div>
+              )}
+
+              {panel === "history" && (
+                <div className="lc-focus-history">
+                  {sessions.length > 0 && (
+                    <div className="lc-focus-history-toolbar">
+                      <ShareFormatSelect value={format} onChange={setFormat} />
+                      {sessions.length > 5 && (
+                        <button
+                          className="lc-focus-secondary"
+                          type="button"
+                          aria-expanded={historyExpanded}
+                          onClick={() => setHistoryExpanded(!historyExpanded)}
+                        >
+                          {historyExpanded ? "Show less" : "View all"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {shareNotice && (
+                    <p className="lc-focus-audio-notice" role="status">
+                      {shareNotice}
+                    </p>
+                  )}
+                  {sessions.length === 0 ? (
+                    <p className="lc-focus-empty">
+                      Your first completed session will appear here.
+                    </p>
+                  ) : (
+                    <ul>
+                      {[...sessions]
+                        .sort((a, b) => b.completedAt - a.completedAt)
+                        .slice(0, historyExpanded ? undefined : 5)
+                        .map((item) => (
+                          <li key={item.id}>
+                            <div>
+                              <strong>{item.category}</strong>
+                              {item.intention && <p>{item.intention}</p>}
+                              <time
+                                dateTime={new Date(
+                                  item.completedAt,
+                                ).toISOString()}
+                              >
+                                {historyFormat.format(item.completedAt)}
+                              </time>
+                            </div>
+                            <div>
+                              <span>{formatTimer(item.durationMs, false)}</span>
+                              <button
+                                className="lc-focus-secondary"
+                                type="button"
+                                aria-label={`Download ${item.category} achievement card`}
+                                onClick={() =>
+                                  void Promise.resolve()
+                                    .then(() =>
+                                      downloadShareCard({
+                                        eyebrow: "FOCUS SESSION",
+                                        title: "Time well spent",
+                                        detail: item.category,
+                                        metric: formatTimer(
+                                          item.durationMs,
+                                          false,
+                                        ),
+                                        artwork: selectedEnvironment[0],
+                                        format,
+                                      }),
+                                    )
+                                    .catch(() =>
+                                      setShareNotice(
+                                        "The achievement card could not be downloaded.",
+                                      ),
+                                    )
+                                }
+                              >
+                                Share card
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </dialog>
       </section>
     </div>
+  );
+}
+
+function ScenePicture({
+  environment,
+  previous = false,
+  ready = true,
+  motion = false,
+  onLoad,
+}: {
+  environment: Environment;
+  previous?: boolean;
+  ready?: boolean;
+  motion?: boolean;
+  onLoad?: () => void;
+}) {
+  const [id] = environment;
+  return (
+    <picture
+      className="lc-focus-picture"
+      data-previous={previous}
+      data-ready={ready}
+      data-motion={motion && (id === "misty-forest" || id === "ocean-escape")}
+    >
+      {id === "misty-forest" && (
+        <source
+          media="(max-width: 600px)"
+          srcSet="/environments/misty-forest-mobile.webp"
+        />
+      )}
+      <img
+        src={`/environments/${id}.webp`}
+        alt=""
+        onLoad={onLoad}
+        fetchPriority={previous ? "low" : "high"}
+        decoding="async"
+      />
+    </picture>
   );
 }

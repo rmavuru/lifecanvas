@@ -16,6 +16,39 @@ describe("workspace backups", () => {
     expect(() => parseBackup({ ...backup, version: 2 })).toThrow();
   });
 
+  it("preserves old backups and validates optional Phase 2 preferences", () => {
+    const profile = {
+      ...emptyWorkspace.profile,
+      priorities: ["Read", "Walk", "Plan"],
+      completedPriorities: [true, false, false],
+      dailyFocusMinutes: 45,
+      visualizerPalette: "indigo",
+      showVisualizerMilestones: true,
+    };
+    const manual = {
+      id: "manual-time",
+      category: "Reading",
+      completedAt: 1000,
+      durationMs: 60000,
+      source: "manual",
+    };
+    const workspace = { ...emptyWorkspace, profile, sessions: [manual] };
+    expect(parseBackup({ version: 1, workspace })).toEqual(workspace);
+    expect(parseBackup(backup).profile.completedPriorities).toBeUndefined();
+    for (const invalid of [
+      { completedPriorities: [true] },
+      { dailyFocusMinutes: 721 },
+      { visualizerPalette: "unknown" },
+    ]) {
+      expect(() =>
+        parseBackup({
+          version: 1,
+          workspace: { ...workspace, profile: { ...profile, ...invalid } },
+        }),
+      ).toThrow();
+    }
+  });
+
   it("rejects noncanonical themes, impossible dates, and duplicate ids", () => {
     expect(() =>
       parseBackup({

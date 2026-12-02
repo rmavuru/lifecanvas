@@ -6,7 +6,6 @@
   margin: 0 0 1rem;
 }
 .lc-countdown-editor {
-  max-width: 48rem;
   padding: clamp(1.1rem, 3vw, 1.6rem);
   border: 1px solid var(--line);
   border-radius: 1rem;
@@ -63,7 +62,6 @@
 }
 .lc-countdown-card {
   color: #fffaf2;
-  padding: clamp(1rem, 4vw, 1.75rem);
   border-radius: 1rem;
   border: 1px solid;
   min-width: 0;
@@ -71,7 +69,6 @@
 }
 .lc-countdown-card h3 {
   margin: 0.4rem 0 0.8rem;
-  font-size: clamp(1.55rem, 2.5vw, 2rem);
 }
 .lc-countdown-card :focus-visible {
   outline-color: #fffaf2;
@@ -103,4 +100,168 @@
 }
 .lc-countdown-share {
   margin-top: 1.2rem;
+}
+.lc-countdown-card,
+.lc-countdown-presentation {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color-scheme: dark;
+}
+.lc-countdown-card {
+  min-height: 15rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding: clamp(1.25rem, 4vw, 2.1rem);
+}
+.lc-countdown-card::before,
+.lc-countdown-presentation::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    145deg,
+    rgb(8 17 14 / 85%),
+    rgb(9 18 15 / 43%) 65%,
+    rgb(8 17 14 / 84%)
+  );
+}
+.lc-countdown-artwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.lc-countdown-card h3 {
+  font-family: var(--display);
+  font-size: clamp(1.85rem, 3vw, 2.65rem);
+  font-weight: 510;
+  line-height: 1.1;
+}
+.lc-countdown-card .lc-countdown-actions button,
+.lc-countdown-close {
+  background: #12241fe0;
+  color: #fffaf2;
+  border-color: #fffaf279;
+}
+.lc-countdown-card .lc-countdown-time {
+  gap: clamp(0.6rem, 3vw, 1.4rem);
+}
+.lc-countdown-time dd {
+  font-weight: 550;
+}
+.lc-countdown-occasion {
+  margin: 0 0 0.45rem;
+  font-weight: 650;
+  letter-spacing: 0.065em;
+}
+.lc-countdown-recipient {
+  min-height: clamp(18rem, 46vw, 28rem);
+}
+.lc-countdown-recipient h3 {
+  font-size: clamp(2rem, 7vw, 5rem);
+}
+.lc-countdown-recipient-help {
+  color: var(--muted);
+}
+.lc-countdown-share {
+  border-top: 1px solid #fffaef55;
+  padding-top: 0.65rem;
+}
+.lc-countdown-share .lc-share-format {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+.lc-countdown-share :is(input, select) {
+  color: #fffaf2;
+  background: #12241f;
+}
+.lc-countdown-presentation {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: auto;
+  border: 0;
+  padding: calc(4.5rem + env(safe-area-inset-top)) 1.15rem
+    max(1.15rem, env(safe-area-inset-bottom));
+  background: #12241f;
+  color: #fffaf2;
+  overflow: auto;
+}
+.lc-countdown-presentation[open] {
+  display: grid;
+  align-items: center;
+  text-align: center;
+}
+.lc-countdown-presentation::before {
+  background: rgb(8 17 14 / 70%);
+}
+.lc-countdown-close {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  border-radius: 999px;
+}
+.lc-countdown-present-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lc-countdown-present-content h2 {
+  margin-top: 0.4em;
+  font-size: clamp(2rem, 9vw, 6.5rem);
+  line-height: 1;
+}
+.lc-countdown-present-content .lc-countdown-time {
+  justify-content: center;
+  gap: clamp(0.65rem, 4vw, 3.5rem);
+}
+.lc-countdown-present-content .lc-countdown-time dd {
+  font-size: clamp(1.7rem, min(8vw, 15vh), 6rem);
+}
+.lc-countdown-editor-layout {
+  display: grid;
+  gap: 1.15rem;
+}
+.lc-countdown-preview {
+  margin: 0;
+  position: relative;
+  min-height: 7.5rem;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  background: #132621;
+}
+.lc-countdown-preview img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lc-countdown-preview figcaption {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 0.65rem;
+  color: #fffaf2;
+  background: #12241fea;
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.85rem;
+}
+@media (min-width: 1200px) {
+  .lc-countdown-editor-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 29%);
+  }
+  .lc-countdown-editor form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

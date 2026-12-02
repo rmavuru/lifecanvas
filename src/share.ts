@@ -3,7 +3,17 @@ export interface ShareCard {
   title: string;
   detail: string;
   theme?: string;
-  dateGrid?: { filled: number; total: number; columns: number };
+  format?: ShareFormat;
+  artwork?: string;
+  metric?: string;
+  progress?: number;
+  dateGrid?: {
+    filled: number;
+    total: number;
+    columns: number;
+    color?: string;
+    markers?: number[];
+  };
 }
 
 export const sharePalettes: Record<string, readonly [string, string, string]> =
@@ -40,76 +50,280 @@ export async function copyShareLink(url: string): Promise<void> {
   await navigator.clipboard.writeText(url);
 }
 
-function clampToWidth(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-): string {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  const characters = Array.from(text);
-  while (
-    characters.length &&
-    ctx.measureText(characters.join("") + "…").width > maxWidth
-  )
-    characters.pop();
-  return characters.join("") + "…";
+export const shareFormats = {
+  square: { label: "Square (1:1)", width: 1080, height: 1080 },
+  portrait: { label: "Portrait (4:5)", width: 1080, height: 1350 },
+  landscape: { label: "Landscape (16:9)", width: 1200, height: 675 },
+} as const;
+
+export type ShareFormat = keyof typeof shareFormats;
+
+const scenes = [
+  "misty-forest",
+  "rainy-cafe",
+  "ocean-escape",
+  "zen-garden",
+  "winter-cabin",
+  "grand-library",
+  "tokyo-nights",
+  "alpine-retreat",
+];
+
+const paletteArtwork: Record<string, string> = {
+  forest: "misty-forest",
+  ocean: "ocean-escape",
+  dusk: "tokyo-nights",
+  ember: "winter-cabin",
+};
+
+async function loadArtwork(scene: string): Promise<HTMLImageElement | null> {
+  if (!scenes.includes(scene)) return null;
+  const image = new Image();
+  image.src = `/environments/${scene}.webp`;
+  try {
+    await image.decode();
+    return image;
+  } catch {
+    return null;
+  }
 }
 
-export function downloadShareCard({
+function addArtwork(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement | null,
+  width: number,
+  height: number,
+  background: string,
+  midtone: string,
+) {
+  ctx.fillStyle = midtone;
+  ctx.fillRect(0, 0, width, height);
+  if (image) {
+    const scale = Math.max(
+      width / image.naturalWidth,
+      height / image.naturalHeight,
+    );
+    const scaledWidth = image.naturalWidth * scale;
+    const scaledHeight = image.naturalHeight * scale;
+    ctx.drawImage(
+      image,
+      (width - scaledWidth) / 2,
+      (height - scaledHeight) * 0.25,
+      scaledWidth,
+      scaledHeight,
+    );
+  }
+  const wash = ctx.createLinearGradient(0, 0, 0, height);
+  wash.addColorStop(0, "#07140ea3");
+  wash.addColorStop(0.3, "#07140e82");
+  wash.addColorStop(0.62, background + "eb");
+  wash.addColorStop(1, background);
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, width, height);
+}
+
+function textLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  width: number,
+  maximumLines: number,
+) {
+  const tokens = Array.from(text.trim());
+  const lines: string[] = [];
+  while (tokens.length && lines.length < maximumLines) {
+    let count = tokens.length;
+    while (
+      count > 1 &&
+      ctx.measureText(tokens.slice(0, count).join("")).width > width
+    )
+      count -= 1;
+    if (count < tokens.length && lines.length + 1 < maximumLines) {
+      const boundary = tokens.slice(0, count).lastIndexOf(" ");
+      if (boundary > 0) count = boundary;
+    }
+    if (lines.length + 1 === maximumLines && count < tokens.length) {
+      while (
+        count > 1 &&
+        ctx.measureText(tokens.slice(0, count).join("").trimEnd() + "…").width >
+          width
+      )
+        count -= 1;
+      lines.push(tokens.slice(0, count).join("").trimEnd() + "…");
+      break;
+    }
+    lines.push(tokens.splice(0, count).join("").trim());
+    while (tokens[0] === " ") tokens.shift();
+  }
+  return lines;
+}
+
+function drawDateGrid(
+  ctx: CanvasRenderingContext2D,
+  grid: NonNullable<ShareCard["dateGrid"]>,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  accent: string,
+) {
+  if (grid.columns < 1 || grid.total < 1) return;
+  const gap = Math.min(
+    20,
+    width / grid.columns,
+    height / Math.ceil(grid.total / grid.columns),
+  );
+  ctx.fillStyle = grid.color ?? accent;
+  for (let cell = 0; cell < grid.total; cell += 1) {
+    ctx.globalAlpha = cell < grid.filled ? 1 : 0.28;
+    ctx.fillRect(
+      x + (cell % grid.columns) * gap,
+      y + Math.floor(cell / grid.columns) * gap,
+      gap * 0.76,
+      gap * 0.76,
+    );
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#ffd395";
+  for (const cell of grid.markers ?? []) {
+    if (!Number.isInteger(cell) || cell < 0 || cell >= grid.total) continue;
+    ctx.beginPath();
+    ctx.arc(
+      x + ((cell % grid.columns) + 0.38) * gap,
+      y + (Math.floor(cell / grid.columns) + 0.38) * gap,
+      gap * 0.48,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+}
+
+function productAddress() {
+  const canonical = document.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  )?.href;
+  return canonical ? new URL(canonical).host : "github.com/rmavuru/lifecanvas";
+}
+
+export async function downloadShareCard({
   eyebrow,
   title,
   detail,
   theme = "forest",
+  format = "landscape",
+  artwork,
+  metric,
+  progress,
   dateGrid,
-}: ShareCard): void {
-  const colors = Object.hasOwn(sharePalettes, theme)
-    ? sharePalettes[theme]
-    : sharePalettes.forest;
-  const [background, midtone, accent] = colors;
+}: ShareCard): Promise<void> {
+  const palette = Object.hasOwn(sharePalettes, theme) ? theme : "forest";
+  const [background, midtone, accent] = sharePalettes[palette];
+  const { width, height } = shareFormats[format];
+  const [image] = await Promise.all([
+    loadArtwork(artwork ?? paletteArtwork[palette]),
+    document.fonts?.load('500 76px "Fraunces Variable"').catch(() => []),
+  ]);
   const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 675;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const gradient = ctx.createLinearGradient(0, canvas.height, canvas.width, 0);
-  gradient.addColorStop(0, background);
-  gradient.addColorStop(1, midtone);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = accent;
-  ctx.globalAlpha = 0.26;
-  for (const radius of [100, 158, 218, 276]) {
-    ctx.beginPath();
-    ctx.arc(1100, 62, radius, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = accent;
-  ctx.font = "600 24px system-ui";
-  ctx.fillText(clampToWidth(ctx, eyebrow.toUpperCase(), 970), 76, 111);
+  if (!ctx) throw new Error("Image export is unavailable in this browser.");
+  addArtwork(ctx, image, width, height, background, midtone);
+  const margin = 68;
+  const textWidth = width - margin * 2;
+  const landscapeGrid = Boolean(dateGrid) && format === "landscape";
+  const copyWidth = landscapeGrid ? 480 : textWidth;
+
+  ctx.strokeStyle = "#fffaf26f";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(30, 30, width - 60, height - 60);
   ctx.fillStyle = "#fffaf2";
-  ctx.font = "64px Georgia, serif";
-  ctx.fillText(clampToWidth(ctx, title, 1048), 76, dateGrid ? 187 : 328);
-  ctx.font = "28px system-ui";
-  ctx.fillText(clampToWidth(ctx, detail, 1048), 78, dateGrid ? 232 : 392);
-  if (dateGrid) {
-    const { columns, filled, total } = dateGrid;
-    const gap = Math.min(17, 1048 / columns, 275 / Math.ceil(total / columns));
-    for (let cell = 0; cell < total; cell += 1) {
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = cell < filled ? 1 : 0.28;
-      ctx.fillRect(
-        78 + (cell % columns) * gap,
-        258 + Math.floor(cell / columns) * gap,
-        gap * 0.72,
-        gap * 0.72,
-      );
-    }
-    ctx.globalAlpha = 1;
-  }
+  ctx.font = '500 32px "Fraunces Variable", Georgia, serif';
+  ctx.fillText("LifeCanvas", margin, 94);
+
+  const headingFont = format === "landscape" ? 68 : 86;
+  ctx.font = `500 ${headingFont}px "Fraunces Variable", Georgia, serif`;
+  const titleLines = textLines(ctx, title, copyWidth, 2);
+  ctx.font = "28px system-ui, sans-serif";
+  const detailLines = textLines(ctx, detail, copyWidth, 2);
+  const titleStep = headingFont * 1.03;
+  const metricHeight = metric ? 94 : 0;
+  const progressHeight = typeof progress === "number" ? 32 : 0;
+  const gridHeight = dateGrid && !landscapeGrid ? height * 0.25 + 28 : 0;
+  const top =
+    height -
+    142 -
+    titleStep * titleLines.length -
+    38 * detailLines.length -
+    metricHeight -
+    progressHeight -
+    gridHeight;
+
   ctx.fillStyle = accent;
-  ctx.font = "600 26px system-ui";
-  ctx.fillText("LifeCanvas", 76, 592);
+  ctx.font = "600 23px system-ui, sans-serif";
+  ctx.fillText(
+    textLines(ctx, eyebrow.toUpperCase(), copyWidth, 1)[0] ?? "",
+    margin,
+    top,
+  );
+  ctx.fillStyle = "#fffaf2";
+  ctx.font = `500 ${headingFont}px "Fraunces Variable", Georgia, serif`;
+  titleLines.forEach((line, index) =>
+    ctx.fillText(line, margin, top + titleStep * (index + 1)),
+  );
+  let cursor = top + titleStep * titleLines.length + 45;
+  if (metric) {
+    ctx.fillStyle = accent;
+    ctx.font = "500 72px system-ui, sans-serif";
+    ctx.fillText(
+      textLines(ctx, metric, copyWidth, 1)[0] ?? "",
+      margin,
+      cursor + 46,
+    );
+    cursor += metricHeight;
+  }
+  ctx.fillStyle = "#fffaf2";
+  ctx.font = "28px system-ui, sans-serif";
+  detailLines.forEach((line, index) =>
+    ctx.fillText(line, margin, cursor + 38 * index),
+  );
+  cursor += detailLines.length * 38;
+  if (typeof progress === "number" && Number.isFinite(progress)) {
+    const trackWidth = Math.min(600, copyWidth);
+    ctx.fillStyle = "#fffaf23d";
+    ctx.fillRect(margin, cursor, trackWidth, 7);
+    ctx.fillStyle = accent;
+    ctx.fillRect(
+      margin,
+      cursor,
+      trackWidth * Math.min(1, Math.max(0, progress)),
+      7,
+    );
+    cursor += progressHeight;
+  }
+  if (dateGrid) {
+    if (landscapeGrid)
+      drawDateGrid(ctx, dateGrid, 620, 183, width - 688, height - 324, accent);
+    else
+      drawDateGrid(
+        ctx,
+        dateGrid,
+        margin,
+        cursor + 6,
+        copyWidth,
+        gridHeight - 28,
+        accent,
+      );
+  }
+
+  ctx.strokeStyle = "#fffaf260";
+  ctx.beginPath();
+  ctx.moveTo(margin, height - 109);
+  ctx.lineTo(width - margin, height - 109);
+  ctx.stroke();
+  ctx.fillStyle = "#fffaf2";
+  ctx.font = "23px system-ui, sans-serif";
+  ctx.fillText(productAddress(), margin, height - 65, textWidth);
   const link = document.createElement("a");
   link.download = "lifecanvas-card.png";
   link.href = canvas.toDataURL("image/png");

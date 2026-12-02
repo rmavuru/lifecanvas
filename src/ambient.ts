@@ -18,59 +18,155 @@ export const silent: Levels = {
   cafe: 0,
 };
 
-const oscillate = (cycles: number, progress: number) =>
-  Math.sin(2 * Math.PI * cycles * progress);
+const tau = 2 * Math.PI;
+const loopSeconds: Record<Sound, number> = {
+  rain: 19,
+  ocean: 23,
+  fireplace: 17,
+  forest: 21,
+  brown: 13,
+  cafe: 20,
+};
+const trackRms: Record<Sound, number> = {
+  rain: 0.091,
+  ocean: 0.106,
+  fireplace: 0.079,
+  forest: 0.085,
+  brown: 0.106,
+  cafe: 0.093,
+};
+export const ambientPeak = 0.44;
+export const mixerHeadroom = 0.34;
 
-function makeSound(context: AudioContext, sound: Sound) {
-  const length = context.sampleRate * 8;
-  const buffer = context.createBuffer(1, length, context.sampleRate);
-  const samples = buffer.getChannelData(0);
+export function synthesizeAmbient(
+  sound: Sound,
+  rate = 24_000,
+  random = Math.random,
+) {
+  const length = rate * loopSeconds[sound];
+  const seam = Math.round(rate * 0.4);
+  const raw = new Float32Array(length + seam);
   let low = 0;
   let middle = 0;
-  let impulse = 0;
-  for (let i = 0; i < length; i++) {
-    const noise = Math.random() * 2 - 1;
-    const progress = i / length;
-    low += (noise - low) * 0.009;
-    middle += (noise - middle) * 0.09;
-    let sample = 0;
+  let high = 0;
+  let gust = 0;
+  let crackle = 0;
+  let chirp = 0;
+  let cluster = 0;
+  let pitch = 0;
+  let phase = 0;
+  const lowSpeed = 1 - Math.exp((-tau * 62) / rate);
+  const middleSpeed = 1 - Math.exp((-tau * 520) / rate);
+  const highSpeed = 1 - Math.exp((-tau * 3300) / rate);
+  const gustSpeed = 1 - Math.exp((-tau * 0.7) / rate);
+  const rainDecay = Math.exp(-1 / (0.0026 * rate));
+  const sparkDecay = Math.exp(-1 / (0.0045 * rate));
+  const birdDecay = Math.exp(-1 / (0.068 * rate));
+  const cupDecay = Math.exp(-1 / (0.033 * rate));
+
+  for (let i = 0; i < raw.length; i++) {
+    const noise = random() * 2 - 1;
+    const time = i / rate;
+    low += (noise - low) * lowSpeed;
+    middle += (noise - middle) * middleSpeed;
+    high += (noise - high) * highSpeed;
+    gust += (Math.abs(low) - gust) * gustSpeed;
+    let sample: number;
     switch (sound) {
       case "rain":
-        sample = noise * 0.18 + middle * 0.36;
-        break;
-      case "ocean":
+        crackle = random() < 91 / rate ? random() * 0.25 : crackle * rainDecay;
         sample =
-          (low * 1.1 + middle * 0.4 + noise * 0.055) *
-          (0.4 + 0.32 * oscillate(1, progress));
+          (high - middle) * (0.5 + gust * 2.5) +
+          middle * 0.46 +
+          (noise - high) * crackle;
         break;
+      case "ocean": {
+        const surge =
+          0.52 +
+          0.32 * Math.sin(time * 1.02 + Math.sin(time * 0.31)) +
+          0.12 * Math.sin(time * 1.76 + 0.9);
+        sample =
+          low * (0.42 + surge * 0.96) +
+          (middle - low) * surge * surge * 1.1 +
+          (high - middle) * Math.max(0, surge - 0.22) * 0.3;
+        break;
+      }
       case "fireplace":
-        impulse = Math.random() < 0.0009 ? Math.random() * 0.6 : impulse * 0.91;
-        sample = low * 0.7 + middle * 0.09 + impulse * noise;
+        crackle =
+          random() < 18 / rate
+            ? Math.max(crackle, 0.2 + random() ** 2 * 1.4)
+            : crackle * sparkDecay;
+        sample = low * 0.8 + middle * 0.12 + (noise - low) * crackle;
         break;
       case "forest":
+        if (chirp < 0.025 && random() < 1.4 / rate) {
+          pitch = 1480 + random() * 1310;
+          chirp = 0.65 + random() * 0.35;
+          phase = 0;
+        }
+        chirp *= birdDecay;
+        phase += (tau * (pitch + 550 * chirp)) / rate;
         sample =
-          middle * 0.28 +
-          low * 0.52 +
-          oscillate(13_874, progress) *
-            0.025 *
-            Math.max(0, oscillate(3, progress)) ** 12;
+          low * (0.5 + gust * 5) +
+          (middle - low) * 0.24 +
+          Math.sin(phase) * chirp * (1 - chirp) * 0.19;
         break;
       case "brown":
-        sample = low * 1.35;
+        sample = low;
         break;
-      case "cafe":
+      case "cafe": {
+        // Indistinct synthesized room murmur and occasional ceramic taps.
+        cluster += (middle - low - cluster) * lowSpeed;
+        if (random() < 0.55 / rate) {
+          pitch = 640 + random() * 340;
+          crackle = random() * 0.1;
+          phase = 0;
+        }
+        crackle *= cupDecay;
+        phase += (tau * pitch) / rate;
+        const murmur =
+          0.77 +
+          Math.sin(time * 5.2) * 0.1 +
+          Math.sin(time * 7.8 + 1.7) * 0.08 +
+          Math.sin(time * 12.9) * 0.04;
         sample =
-          (middle * 0.38 + low * 0.55) *
-            (0.67 + 0.23 * oscillate(11, progress)) +
-          oscillate(2912, progress) *
-            0.017 *
-            Math.max(0, oscillate(5, progress)) ** 16;
+          (cluster * 2.1 + low * 0.52) * murmur +
+          (Math.sin(phase) + Math.sin(phase * 2.65) * 0.32) * crackle;
         break;
+      }
     }
-    // A short fade at the join suppresses discontinuities on each loop.
-    const edge = Math.min(1, i / 300, (length - i - 1) / 300);
-    samples[i] = sample * edge;
+    raw[i] = sample;
   }
+
+  // Use the pre-roll as the final part of the loop so it joins the first sample naturally.
+  const result = new Float32Array(length);
+  result.set(raw.subarray(seam, length));
+  for (let i = 0; i < seam; i++) {
+    const mix = 0.5 - 0.5 * Math.cos((Math.PI * i) / (seam - 1));
+    result[length - seam + i] = raw[length + i] * (1 - mix) + raw[i] * mix;
+  }
+
+  let sum = 0;
+  let squares = 0;
+  for (const sample of result) {
+    sum += sample;
+    squares += sample * sample;
+  }
+  const mean = sum / length;
+  const variance = Math.max(0, squares / length - mean * mean);
+  const gain = trackRms[sound] / Math.max(0.0001, Math.sqrt(variance));
+  for (let i = 0; i < length; i++) {
+    const sample = (result[i] - mean) * gain;
+    result[i] = ambientPeak * Math.tanh(sample / ambientPeak);
+  }
+  return result;
+}
+
+function makeSound(context: AudioContext, sound: Sound) {
+  const rate = 24_000;
+  const samples = synthesizeAmbient(sound, rate);
+  const buffer = context.createBuffer(1, samples.length, rate);
+  buffer.copyToChannel(samples, 0);
   return buffer;
 }
 
@@ -88,6 +184,8 @@ export class AmbientMixer {
       this.master = this.context.createGain();
       this.master.gain.value = 0;
       const compressor = this.context.createDynamicsCompressor();
+      compressor.threshold.value = -12;
+      compressor.ratio.value = 4;
       this.master.connect(compressor);
       compressor.connect(this.context.destination);
     }
@@ -115,7 +213,11 @@ export class AmbientMixer {
   setLevels(levels: Levels, masterVolume: number) {
     const { context, master } = this;
     if (!context || !master) return;
-    master.gain.setTargetAtTime(masterVolume / 100, context.currentTime, 0.05);
+    master.gain.setTargetAtTime(
+      (masterVolume / 100) * mixerHeadroom,
+      context.currentTime,
+      0.06,
+    );
     for (const [key] of sounds) {
       let track = this.tracks.get(key);
       if (!track && levels[key] > 0) {

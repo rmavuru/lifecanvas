@@ -1,3 +1,4 @@
+import { emptyWorkspace, parseBackup } from "../src/data";
 import { describe, expect, it } from "vitest";
 import { countdownTarget, timeLeft, toLocalInput } from "../src/countdown-time";
 
@@ -38,4 +39,23 @@ describe("countdown display", () => {
       ),
     ).toEqual([2, 12, 9, 45]);
   });
+});
+
+it("restores old countdowns and whitelists the optional occasion", () => {
+  const event = {
+    id: "countdown",
+    date: "2032-02-29T12:00:00.000Z",
+    title: "Travel",
+    theme: "ocean",
+  };
+  const backup = (events: unknown[]) => ({
+    version: 1,
+    workspace: { ...emptyWorkspace, events },
+  });
+  expect(parseBackup(backup([event])).events).toEqual([event]);
+  const vacation = { ...event, occasion: "Vacation" };
+  expect(parseBackup(backup([vacation])).events).toEqual([vacation]);
+  expect(() =>
+    parseBackup(backup([{ ...event, occasion: "invalid" }])),
+  ).toThrow(/invalid workspace/);
 });
