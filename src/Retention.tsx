@@ -455,6 +455,8 @@ function Dashboard({
   const [savingTarget, setSavingTarget] = useState(false);
   const [targetError, setTargetError] = useState("");
   const target = profile.dailyFocusMinutes;
+  const [prioritySavePending, setPrioritySavePending] = useState(false);
+  const prioritySaveVersion = useRef(0);
 
   async function updateTarget(dailyFocusMinutes: number | undefined) {
     setSavingTarget(true);
@@ -476,7 +478,9 @@ function Dashboard({
   }
 
   function updatePriority(index: number, text?: string) {
-    onProfileChange((current) => {
+    const version = ++prioritySaveVersion.current;
+    setPrioritySavePending(true);
+    void onProfileChange((current) => {
       const currentPriorities = prioritiesFor(current, date);
       const currentChecks = completedPrioritiesFor(current, date);
       const priorities = [0, 1, 2].map((position) =>
@@ -496,6 +500,9 @@ function Dashboard({
         completedPriorities,
         priorityDate: date,
       };
+    }).finally(() => {
+      if (version === prioritySaveVersion.current)
+        setPrioritySavePending(false);
     });
   }
 
@@ -631,9 +638,16 @@ function Dashboard({
             fraction={elapsedFraction(now, year, anniversary(year, 1))}
           />
         </section>
-        <section className="retention-panel">
+        <section
+          className="retention-panel"
+          aria-labelledby="today-priorities"
+          aria-busy={prioritySavePending}
+        >
           <div className="retention-panel-heading">
-            <h2>Today’s priorities</h2>
+            <h2 id="today-priorities">Today’s priorities</h2>
+            {prioritySavePending && (
+              <span className="retention-note">Saving…</span>
+            )}
             {checked.some(Boolean) && (
               <span className="retention-note">
                 {checked.filter(Boolean).length} done

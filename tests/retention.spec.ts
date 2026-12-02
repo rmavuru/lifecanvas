@@ -10,6 +10,9 @@ test("persists daily priorities and adds milestones to the timeline", async ({
   await page
     .getByRole("textbox", { name: "Priority 1", exact: true })
     .fill("Plan the next chapter");
+  await expect(
+    page.getByRole("region", { name: "Today’s priorities" }),
+  ).toHaveAttribute("aria-busy", "false");
   await page.reload();
   await expect(
     page.getByRole("textbox", { name: "Priority 1", exact: true }),
