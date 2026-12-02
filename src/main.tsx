@@ -353,12 +353,15 @@ function App() {
                       false,
                     )
                   }
-                  onProfileChange={(change) => {
-                    void update((current) => ({
-                      ...current,
-                      profile: change(current.profile),
-                    }));
-                  }}
+                  onProfileChange={(change, optimistic) =>
+                    update(
+                      (current) => ({
+                        ...current,
+                        profile: change(current.profile),
+                      }),
+                      optimistic,
+                    )
+                  }
                   navigateToFocus={(goalId) => {
                     if (goalId)
                       setGoalRequest({

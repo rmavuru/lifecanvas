@@ -54,7 +54,7 @@ test("pause, route changes and reset release session audio without losing elapse
   await expect(root).toHaveAttribute("data-session-audio", "closed");
   await page.clock.fastForward(60_000);
   await expect(
-    page.getByText("Focus session complete", { exact: true }),
+    page.getByRole("status").filter({ hasText: "Focus session complete" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Open Focus Studio" }).click();
   await expect(page.getByText("Time well spent.")).toBeVisible();

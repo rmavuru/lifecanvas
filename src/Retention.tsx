@@ -27,7 +27,10 @@ type RetentionProps = {
   goals: Goal[];
   profile: Profile;
   onGoalsChange: (update: (current: Goal[]) => Goal[]) => Promise<boolean>;
-  onProfileChange: Change<Profile>;
+  onProfileChange: (
+    update: (current: Profile) => Profile,
+    optimistic?: boolean,
+  ) => Promise<boolean>;
   navigateToFocus: (goalId?: string) => void;
   onLogSession: (session: FocusRecord) => Promise<boolean>;
 };
@@ -449,14 +452,27 @@ function Dashboard({
   const checked = completedPrioritiesFor(profile, date);
   const [targetOpen, setTargetOpen] = useState(false);
   const [targetDraft, setTargetDraft] = useState("");
+  const [savingTarget, setSavingTarget] = useState(false);
+  const [targetError, setTargetError] = useState("");
   const target = profile.dailyFocusMinutes;
+
+  async function updateTarget(dailyFocusMinutes: number | undefined) {
+    setSavingTarget(true);
+    setTargetError("");
+    const saved = await onProfileChange(
+      (current) => ({ ...current, dailyFocusMinutes }),
+      false,
+    );
+    setSavingTarget(false);
+    if (saved) setTargetOpen(false);
+    else setTargetError("The daily target could not be saved. Try again.");
+  }
 
   function saveTarget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const minutes = Number(targetDraft);
     if (!Number.isInteger(minutes) || minutes < 5 || minutes > 720) return;
-    onProfileChange((current) => ({ ...current, dailyFocusMinutes: minutes }));
-    setTargetOpen(false);
+    if (!savingTarget) void updateTarget(minutes);
   }
 
   function updatePriority(index: number, text?: string) {
@@ -565,21 +581,21 @@ function Dashboard({
                   onChange={(event) => setTargetDraft(event.target.value)}
                 />
               </label>
+              {targetError && <p role="alert">{targetError}</p>}
               <div className="retention-actions">
-                <button type="submit" className="retention-button">
-                  Save target
+                <button
+                  type="submit"
+                  className="retention-button"
+                  disabled={savingTarget}
+                >
+                  {savingTarget ? "Saving…" : "Save target"}
                 </button>
                 {target && (
                   <button
                     type="button"
                     className="retention-text-button"
-                    onClick={() => {
-                      onProfileChange((current) => ({
-                        ...current,
-                        dailyFocusMinutes: undefined,
-                      }));
-                      setTargetOpen(false);
-                    }}
+                    onClick={() => void updateTarget(undefined)}
+                    disabled={savingTarget}
                   >
                     Remove target
                   </button>
