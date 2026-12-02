@@ -20,3 +20,45 @@ test("completed focus releases ambient audio and metronome exactly once", async 
   await page.reload();
   await expect(page.getByText("Time well spent.")).toBeVisible();
 });
+
+test("pause, route changes and reset release session audio without losing elapsed time", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const resume = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = async function () {
+      await resume.call(this);
+      document.documentElement.dataset.sessionAudio = this.state;
+    };
+    const close = AudioContext.prototype.close;
+    AudioContext.prototype.close = async function () {
+      await close.call(this);
+      document.documentElement.dataset.sessionAudio = this.state;
+    };
+  });
+  await page.clock.install();
+  await page.goto("/focus/?minutes=1&sound=rain");
+  const root = page.locator("html");
+  const timer = page.getByRole("timer");
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await expect(root).toHaveAttribute("data-session-audio", "running");
+  await page.clock.fastForward(10_000);
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(root).toHaveAttribute("data-session-audio", "closed");
+  const paused = await timer.textContent();
+  await page.clock.fastForward(20_000);
+  await expect(timer).toHaveText(paused ?? "");
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(root).toHaveAttribute("data-session-audio", "running");
+  await page.getByRole("link", { name: "Today" }).click();
+  await expect(root).toHaveAttribute("data-session-audio", "closed");
+  await page.clock.fastForward(60_000);
+  await page.getByRole("link", { name: "Focus Studio" }).click();
+  await expect(page.getByText("Time well spent.")).toBeVisible();
+  await expect(root).toHaveAttribute("data-session-audio", "closed");
+  await page.getByRole("button", { name: "Prepare another session" }).click();
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await page.getByRole("button", { name: "Reset timer" }).click();
+  await expect(root).toHaveAttribute("data-session-audio", "closed");
+  await expect(timer).toHaveText("01:00");
+});

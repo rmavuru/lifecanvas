@@ -64,9 +64,9 @@ test("starts native ambient audio and controls the scene presentation", async ({
       await resume.call(this);
       document.documentElement.dataset.audioState = this.state;
     };
-    const suspend = AudioContext.prototype.suspend;
-    AudioContext.prototype.suspend = async function () {
-      await suspend.call(this);
+    const close = AudioContext.prototype.close;
+    AudioContext.prototype.close = async function () {
+      await close.call(this);
       document.documentElement.dataset.audioState = this.state;
     };
   });

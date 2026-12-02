@@ -1022,7 +1022,7 @@
   --timer-size: 21vw;
 }
 .lc-focus-scene[data-presentation="fullscreen"] {
-  --timer-size: 29vw;
+  --timer-size: 31.5vw;
 }
 .lc-focus-scene[data-timer-size="Compact"] {
   --timer-size: 14vw;
@@ -1031,23 +1031,31 @@
   --timer-size: 21vw;
 }
 .lc-focus-scene[data-timer-size="Immersive"] {
-  --timer-size: 29vw;
+  --timer-size: 31.5vw;
 }
 .lc-focus-scene[data-timer-size="Maximum"] {
   --timer-size: 34vw;
 }
 
 .lc-focus-scene[data-timer-font] .lc-focus-timer {
-  font-size: min(var(--timer-size), 38svh);
+  font-size: min(calc(var(--timer-size) * var(--timer-scale, 1)), 35vw, 55svh);
   white-space: nowrap;
 }
 
 .lc-focus-scene[data-timer-font] .lc-focus-timer[data-long="true"] {
-  font-size: min(calc(var(--timer-size) * 0.64), 38svh);
+  font-size: min(
+    calc(var(--timer-size) * 0.64 * var(--timer-scale, 1)),
+    23vw,
+    55svh
+  );
 }
 
 .lc-focus-scene[data-timer-font] .lc-focus-timer[aria-label="Local time"] {
-  font-size: min(calc(var(--timer-size) * 0.53), 30svh);
+  font-size: min(
+    calc(var(--timer-size) * 0.53 * var(--timer-scale, 1)),
+    17.5vw,
+    30svh
+  );
 }
 
 .lc-focus-scene:has(.lc-focus-completion) .lc-focus-timer {
@@ -1061,5 +1069,11 @@
 
   .lc-focus-scene:has(.lc-focus-completion) .lc-focus-timer {
     display: none;
+  }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .lc-focus-scene[data-presentation="workspace"][data-timer-size="Adaptive"] {
+    --timer-size: 19vw;
   }
 }

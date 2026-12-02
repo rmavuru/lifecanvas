@@ -155,6 +155,7 @@ type Preferences = {
   favorites: Environment[0][];
   timerFont: (typeof timerFonts)[number][0];
   timerSize: (typeof timerSizes)[number];
+  timerScale: number;
   motion: boolean;
   autoHide: boolean;
   chimeVolume: number;
@@ -179,6 +180,7 @@ function defaultPreferences(): Preferences {
     favorites: [],
     timerFont: "editorial",
     timerSize: "Adaptive",
+    timerScale: 100,
     motion: false,
     autoHide: false,
     chimeVolume: 45,
@@ -201,6 +203,9 @@ function storagePreferences(): Preferences {
       dim: Number.isFinite(value.dim)
         ? Math.min(65, Math.max(0, value.dim))
         : defaults.dim,
+      timerScale: Number.isFinite(value.timerScale)
+        ? Math.min(115, Math.max(80, value.timerScale))
+        : defaults.timerScale,
       timerSize:
         timerSizes.find((size) => size === value.timerSize) ?? "Adaptive",
       metronome: normalizeMetronome(value.metronome),
@@ -319,13 +324,24 @@ export function Focus({
   const [format, setFormat] = useState<ShareFormat>("square");
   const [shareNotice, setShareNotice] = useState("");
   const mixer = useRef<AmbientMixer | null>(null);
-  const stopSound = useCallback((volume = 0) => {
-    const current = mixer.current;
-    mixer.current = null;
-    current?.finish(volume);
-    setMixing(false);
-    setSoundBusy(false);
+  const tonePreview = useRef<AmbientMixer | null>(null);
+  const previewTimeout = useRef<number | undefined>(undefined);
+  const stopTonePreview = useCallback(() => {
+    window.clearTimeout(previewTimeout.current);
+    tonePreview.current?.close();
+    tonePreview.current = null;
   }, []);
+  const stopSound = useCallback(
+    (volume = 0) => {
+      stopTonePreview();
+      const current = mixer.current;
+      mixer.current = null;
+      current?.finish(volume);
+      setMixing(false);
+      setSoundBusy(false);
+    },
+    [stopTonePreview],
+  );
   const saving = useRef<string | null>(null);
   const finalized = useRef<string | null>(null);
   const { timer } = preferences;
@@ -505,7 +521,13 @@ export function Focus({
     return () => document.removeEventListener("fullscreenchange", refresh);
   }, []);
 
-  useEffect(() => () => mixer.current?.close(), []);
+  useEffect(
+    () => () => {
+      mixer.current?.close();
+      stopTonePreview();
+    },
+    [stopTonePreview],
+  );
 
   useEffect(() => {
     if (mixing)
@@ -750,6 +772,7 @@ export function Focus({
     if (!visible || soundBusy) return;
     setSoundBusy(true);
     setAudioNotice("");
+    stopTonePreview();
     const current = mixer.current ?? new AmbientMixer();
     mixer.current = current;
     try {
@@ -769,6 +792,28 @@ export function Focus({
   function toggleSound() {
     if (mixing) stopSound();
     else void startSound(true);
+  }
+
+  async function playTonePreview() {
+    if (mixing || preferences.mute) return;
+    stopTonePreview();
+    const preview = new AmbientMixer();
+    tonePreview.current = preview;
+    try {
+      await preview.connect();
+      if (tonePreview.current !== preview) return;
+      preview.setLevels(silent, preferences.volume);
+      preview.setMetronome(preferences.metronome);
+      previewTimeout.current = window.setTimeout(
+        stopTonePreview,
+        Math.ceil(120_000 / preferences.metronome.bpm) + 80,
+      );
+    } catch {
+      if (tonePreview.current === preview) {
+        stopTonePreview();
+        setAudioNotice("The tone preview could not start.");
+      }
+    }
   }
 
   async function exportEnvironment() {
@@ -901,6 +946,7 @@ export function Focus({
           {
             "--scene-color": selectedEnvironment[2],
             "--scene-dim": preferences.dim / 100,
+            "--timer-scale": preferences.timerScale / 100,
           } as CSSProperties
         }
       >
@@ -1361,6 +1407,11 @@ export function Focus({
                       {audioNotice}
                     </p>
                   )}
+                  <p className="lc-focus-audio-notice">
+                    {locked
+                      ? "Audio follows this focus session."
+                      : "Listen here without starting a timer."}
+                  </p>
                   {!audioNotice &&
                     mixing &&
                     (preferences.mute ||
@@ -1462,6 +1513,8 @@ export function Focus({
                   <MetronomeControls
                     value={preferences.metronome}
                     change={(metronome) => update({ metronome })}
+                    preview={() => void playTonePreview()}
+                    previewDisabled={mixing || preferences.mute || soundBusy}
                   />
                 </div>
               )}
@@ -1666,6 +1719,18 @@ export function Focus({
                           <option key={size}>{size}</option>
                         ))}
                       </select>
+                    </label>
+                    <label>
+                      Fine tune timer size
+                      <input
+                        type="range"
+                        min="80"
+                        max="115"
+                        value={preferences.timerScale}
+                        onChange={(event) =>
+                          update({ timerScale: event.target.valueAsNumber })
+                        }
+                      />
                     </label>
                     <label className="lc-focus-checkbox">
                       <input

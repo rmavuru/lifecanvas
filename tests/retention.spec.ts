@@ -27,7 +27,7 @@ test("persists daily priorities and adds milestones to the timeline", async ({
   });
   await page.getByRole("link", { name: "Life Journey" }).click();
   await expect(
-    page.getByRole("heading", { name: "Milestone timeline" }),
+    page.getByRole("heading", { name: "Your story is still being written." }),
   ).toBeVisible();
   await expect(page.getByText("Launch a reading club")).toBeVisible();
 });
@@ -105,7 +105,7 @@ test("logs past work against a goal template and starts a linked session", async
 
 test("marks milestones and remembers the grid color", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 7, 12) });
-  await page.goto("/visualizer/");
+  await page.goto("/visualizer/?view=year");
   await page
     .getByRole("button", { name: "Edit chapters and milestones" })
     .click();

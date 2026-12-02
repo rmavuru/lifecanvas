@@ -301,12 +301,21 @@ export class AmbientMixer {
     }
     this.context = null;
     this.master = null;
+    const sources = [...this.tracks.values()].map(({ source }) => source);
+    if (this.beat) sources.push(this.beat.source);
     this.tracks.clear();
     this.beat = null;
     const end = context.currentTime + 0.09;
     master.gain.cancelScheduledValues(context.currentTime);
     master.gain.setTargetAtTime(0, context.currentTime, 0.012);
     master.gain.setValueAtTime(0, end);
+    sources.forEach((source) => source.stop(end));
+    const close = () => {
+      window.clearTimeout(fallback);
+      if (context.state !== "closed")
+        void context.close().catch(() => undefined);
+    };
+    const fallback = window.setTimeout(close, 1400);
     // The silent oscillator also provides an audio-clock deadline for cleanup.
     [523.25, 659.25, 783.99]
       .slice(0, chimeVolume > 0 ? 3 : 1)
@@ -327,7 +336,7 @@ export class AmbientMixer {
         tone.start(start);
         tone.stop(stop);
         if (index === (chimeVolume > 0 ? 2 : 0)) {
-          tone.onended = () => void context.close().catch(() => undefined);
+          tone.onended = close;
         }
       });
   }

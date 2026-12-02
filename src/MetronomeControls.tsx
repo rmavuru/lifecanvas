@@ -7,9 +7,13 @@ import {
 export function MetronomeControls({
   value,
   change,
+  preview,
+  previewDisabled,
 }: {
   value: MetronomeSettings;
   change: (value: MetronomeSettings) => void;
+  preview: () => void;
+  previewDisabled: boolean;
 }) {
   return (
     <fieldset className="lc-focus-metronome">
@@ -68,6 +72,14 @@ export function MetronomeControls({
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            className="lc-focus-secondary"
+            disabled={previewDisabled}
+            onClick={preview}
+          >
+            Preview tone
+          </button>
         </div>
       )}
     </fieldset>
