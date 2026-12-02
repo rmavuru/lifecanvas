@@ -387,10 +387,13 @@ function App() {
                   <Countdown
                     events={workspace.events}
                     onEventsChange={(change) =>
-                      update((current) => ({
-                        ...current,
-                        events: change(current.events),
-                      }))
+                      update(
+                        (current) => ({
+                          ...current,
+                          events: change(current.events),
+                        }),
+                        false,
+                      )
                     }
                   />
                 </>

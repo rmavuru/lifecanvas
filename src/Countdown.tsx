@@ -125,6 +125,7 @@ export function Countdown({
   const [shareLink, setShareLink] = useState("");
   const [notice, setNotice] = useState("");
   const [savingShared, setSavingShared] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
 
@@ -148,8 +149,9 @@ export function Countdown({
     setFormError("");
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     const original = events.find((item) => item.id === editId);
     const target = countdownTarget(date, original?.date);
     const eventTitle = title.trim() || (kind !== customOccasion ? kind : "");
@@ -166,11 +168,18 @@ export function Countdown({
       theme,
       ...(kind !== customOccasion && { occasion: kind }),
     };
-    void onEventsChange((current) =>
+    setSaving(true);
+    setFormError("");
+    const saved = await onEventsChange((current) =>
       editId
         ? current.map((item) => (item.id === editId ? updated : item))
         : [...current, updated],
     );
+    setSaving(false);
+    if (!saved) {
+      setFormError("The countdown could not be saved. Try again.");
+      return;
+    }
     setSavedId(updated.id);
     if (editId === shareId) {
       setShareLink("");
@@ -459,7 +468,7 @@ export function Countdown({
           {editId ? "Edit countdown" : "Create a countdown"}
         </h2>
         <div className="lc-countdown-editor-layout">
-          <form onSubmit={save}>
+          <form onSubmit={(event) => void save(event)}>
             <label className="lc-countdown-field">
               Occasion
               <select
@@ -513,11 +522,19 @@ export function Countdown({
             </label>
             {formError && <p role="alert">{formError}</p>}
             <div className="lc-countdown-actions">
-              <button className="lc-countdown-primary" type="submit">
-                {editId ? "Save changes" : "Create countdown"}
+              <button
+                className="lc-countdown-primary"
+                type="submit"
+                disabled={saving}
+              >
+                {saving
+                  ? "Saving…"
+                  : editId
+                    ? "Save changes"
+                    : "Create countdown"}
               </button>
               {editId && (
-                <button type="button" onClick={clearForm}>
+                <button type="button" onClick={clearForm} disabled={saving}>
                   Cancel
                 </button>
               )}

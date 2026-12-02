@@ -83,6 +83,9 @@ test("creates, shares and persists a countdown", async ({
   await page
     .getByRole("button", { name: "Create countdown", exact: true })
     .click();
+  await expect(
+    page.getByRole("heading", { name: "Summer trip" }),
+  ).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Summer trip" }),
