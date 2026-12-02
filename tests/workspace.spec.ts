@@ -62,9 +62,17 @@ test("links a completed session to an investment and updates Today", async ({
   await page.getByRole("button", { name: "Start focus" }).click();
   await page.getByRole("link", { name: "Today", exact: true }).click();
   await page.clock.fastForward(61000);
-  await expect(
-    page.getByRole("button", { name: "Save achievement card" }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Export achievement" }).click();
+  const achievement = page.getByRole("dialog", { name: "Export achievement" });
+  await achievement.getByLabel("Image format").selectOption("story");
+  const achievementDownload = page.waitForEvent("download");
+  await achievement
+    .getByRole("button", { name: "Save achievement card" })
+    .click();
+  expect((await achievementDownload).suggestedFilename()).toBe(
+    "lifecanvas-card.png",
+  );
+  await achievement.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("link", { name: "Life Investments" }).click();
   await expect(
     page.getByRole("button", { name: "Save progress card" }),
