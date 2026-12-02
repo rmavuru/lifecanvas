@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { civilDate } from "./calendar";
-import type { CountdownEvent, Goal, Profile } from "./data";
+import type { Profile } from "./data";
 
 import { chapterColors, type LifeChapter } from "./chapters";
 
@@ -178,52 +178,6 @@ export function LifeChapters({
             )}
           </div>
         </form>
-      )}
-    </section>
-  );
-}
-
-export function LookingAhead({
-  goals,
-  events,
-  now,
-}: {
-  goals: Goal[];
-  events: CountdownEvent[];
-  now: Date;
-}) {
-  const upcoming = events
-    .filter((event) => Date.parse(event.date) >= now.getTime())
-    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
-    .slice(0, 8);
-  return (
-    <section className="retention-panel">
-      <h2>Looking ahead</h2>
-      <p className="retention-note">
-        See upcoming countdowns alongside the goals you’re making time for.
-      </p>
-      <ul className="retention-list">
-        {upcoming.map((event) => (
-          <li key={event.id}>
-            <strong>{event.title}</strong>
-            <time dateTime={event.date}>
-              {new Date(event.date).toLocaleDateString()}
-            </time>
-          </li>
-        ))}
-        {goals.slice(0, 8).map((goal) => (
-          <li key={goal.id}>
-            <strong>{goal.title}</strong>
-            <span>{goal.targetHours} hours · undated goal</span>
-          </li>
-        ))}
-      </ul>
-      <div className="button-row">
-        <a href="/countdown/">Manage countdowns</a>
-        <a href="/investments/">Manage goals</a>
-      </div>
-      {!upcoming.length && !goals.length && (
-        <p>Add an upcoming event or a goal to begin planning.</p>
       )}
     </section>
   );

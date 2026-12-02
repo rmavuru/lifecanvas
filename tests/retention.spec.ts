@@ -25,7 +25,7 @@ test("persists daily priorities and adds milestones to the timeline", async ({
     path: testInfo.outputPath("today-desktop.png"),
     fullPage: true,
   });
-  await page.getByRole("link", { name: "Life Map" }).click();
+  await page.getByRole("link", { name: "Life Journey" }).click();
   await expect(
     page.getByRole("heading", { name: "Milestone timeline" }),
   ).toBeVisible();
@@ -106,6 +106,9 @@ test("logs past work against a goal template and starts a linked session", async
 test("marks milestones and remembers the grid color", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 7, 12) });
   await page.goto("/visualizer/");
+  await page
+    .getByRole("button", { name: "Edit chapters and milestones" })
+    .click();
   await page.getByRole("button", { name: "Add milestone" }).click();
   await page.getByLabel("Milestone name").fill("Reading club");
   await page.getByLabel("Milestone date").fill("2026-12-15");
@@ -148,7 +151,9 @@ test("downloads a planning poster and renders the grid on a dark mobile screen",
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/visualizer/");
-  await page.getByRole("button", { name: "Life in weeks" }).click();
+  await page
+    .getByRole("button", { name: "Explore calendar and posters" })
+    .click();
   await page.getByLabel("Birth date").fill("1995-06-05");
   const horizon = page.getByLabel("Planning horizon in years");
   await horizon.fill("94");

@@ -203,9 +203,13 @@ test("mobile navigation, layout and core accessibility", async ({
       .getByRole("navigation", { name: "Main navigation" })
       .getByRole("link", { name: "Focus Studio" }),
   ).toBeFocused();
-  await page.getByRole("link", { name: "Life Map" }).click();
-  await expect(page.getByRole("heading", { name: "Life Map" })).toBeVisible();
-  await page.getByRole("button", { name: "Life in weeks" }).click();
+  await page.getByRole("link", { name: "Life Journey" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Life Journey" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Explore calendar and posters" })
+    .click();
   await page.getByLabel("Birth date").fill("1995-06-05");
   await expect(
     page.getByRole("img", { name: /completed weeks/ }),

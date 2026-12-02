@@ -59,7 +59,7 @@ test("metronome and scene dimming persist without enabling mixer playback on rel
   await expect(page.getByRole("button", { name: "Play audio" })).toBeVisible();
 });
 
-test("Life Map sample stays temporary and chapters annotate selected weeks", async ({
+test("Life Journey sample stays temporary and chapters annotate selected weeks", async ({
   page,
 }) => {
   await page.goto("/visualizer/?view=weeks");
@@ -71,6 +71,9 @@ test("Life Map sample stays temporary and chapters annotate selected weeks", asy
     page.getByRole("button", { name: "Try a sample map" }),
   ).toBeVisible();
   await page.getByLabel("Birth date").fill("1994-05-18");
+  await page
+    .getByRole("button", { name: "Edit chapters and milestones" })
+    .click();
   await page.getByRole("button", { name: "Add chapter" }).click();
   await page.getByLabel("Chapter title").fill("First home");
   await page.getByLabel("Start date").fill("1994-05-18");
@@ -81,6 +84,7 @@ test("Life Map sample stays temporary and chapters annotate selected weeks", asy
   await expect(page.locator(".life-map-week + p output")).toContainText(
     "First home",
   );
+  await page.goto("/investments/");
   await page.getByLabel("Minutes per session").fill("60");
   await expect(page.getByText("60 hours", { exact: true })).toBeVisible();
 });

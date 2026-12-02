@@ -44,7 +44,7 @@ const pages = [
   { id: "focus", name: "Focus Studio", icon: Aperture },
   { id: "today", name: "Today", icon: House },
   { id: "investments", name: "Life Investments", icon: Sprout },
-  { id: "visualizer", name: "Life Map", icon: Compass },
+  { id: "visualizer", name: "Life Journey", icon: Compass },
   { id: "countdown", name: "Countdown Studio", icon: CalendarDays },
   { id: "settings", name: "Settings", icon: SettingsIcon },
 ] as const;
@@ -325,7 +325,6 @@ function App() {
                   page={page}
                   sessions={workspace.sessions}
                   goals={workspace.goals}
-                  events={workspace.events}
                   profile={workspace.profile}
                   onGoalsChange={(change) =>
                     update(
