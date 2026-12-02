@@ -839,3 +839,26 @@
   outline: 1.5px solid var(--ink);
   outline-offset: 1px;
 }
+
+.wisdom-card {
+  border-inline-start: 3px solid #c5a46d;
+}
+
+.wisdom-card blockquote {
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  line-height: 1.28;
+}
+
+.wisdom-card .wisdom-actions .button-row {
+  margin-block: 8px 0;
+}
+
+@media (max-width: 760px) {
+  .retention-panel.wisdom-card {
+    padding-block: 14px;
+  }
+
+  .wisdom-card figure {
+    margin-block: 8px;
+  }
+}
