@@ -55,12 +55,22 @@ export interface Profile {
   visualizerPalette?: "fern" | "indigo" | "clay";
   showVisualizerMilestones?: boolean;
 }
+export const workspaceThemes = [
+  ["system", "Match device"],
+  ["light", "Evergreen"],
+  ["dark", "Midnight"],
+  ["ocean", "Ocean"],
+  ["lavender", "Lavender"],
+  ["earth", "Warm Earth"],
+  ["mono", "Monochrome"],
+] as const;
+
 export interface Workspace {
   sessions: FocusRecord[];
   goals: Goal[];
   profile: Profile;
   events: CountdownEvent[];
-  theme: "light" | "dark" | "system";
+  theme: (typeof workspaceThemes)[number][0];
 }
 
 export const emptyWorkspace: Workspace = {
@@ -198,7 +208,7 @@ export function parseBackup(input: unknown): Workspace {
     (p.priorityDate !== undefined && !civilDate(p.priorityDate)) ||
     !list(p.milestones, 20000, (m) => string(m.title) && civilDate(m.date)) ||
     typeof w.theme !== "string" ||
-    !["light", "dark", "system"].includes(w.theme)
+    !workspaceThemes.some(([key]) => key === w.theme)
   )
     throw new Error("This backup contains invalid workspace data.");
   return w as unknown as Workspace;

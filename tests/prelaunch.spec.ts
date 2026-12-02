@@ -10,6 +10,7 @@ test("wisdom preferences, favorite, and private focus display survive reload", a
   await expect(gita).not.toBeChecked();
   await gita.check();
   await wisdom.getByLabel("Show in Focus Studio and clock mode").check();
+  await wisdom.getByText("Quote actions", { exact: true }).click();
   await wisdom.getByRole("button", { name: "Favorite quote" }).click();
   await expect(wisdom.getByText("Favorites (1)")).toBeVisible();
   const download = page.waitForEvent("download");

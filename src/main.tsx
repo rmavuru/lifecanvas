@@ -1,3 +1,4 @@
+import { workspaceThemes } from "./data";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
 import "./styles.css";
@@ -491,9 +492,11 @@ function Settings({
               void update((current) => ({ ...current, theme }));
             }}
           >
-            <option value="system">Match device</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            {workspaceThemes.map(([key, title]) => (
+              <option key={key} value={key}>
+                {title}
+              </option>
+            ))}
           </select>
         </label>
       </section>

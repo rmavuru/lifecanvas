@@ -70,22 +70,25 @@ export function DailyWisdom({
                 )}
               </figcaption>
             </figure>
-            <div className="button-row">
-              <button
-                type="button"
-                aria-pressed={settings.favorites.includes(quote.id)}
-                onClick={() => favorite(quote.id)}
-              >
-                Favorite quote
-              </button>
-              <button
-                type="button"
-                disabled={preparing}
-                onClick={() => void download(quote)}
-              >
-                Download quote card
-              </button>
-            </div>
+            <details className="wisdom-actions">
+              <summary>Quote actions</summary>
+              <div className="button-row">
+                <button
+                  type="button"
+                  aria-pressed={settings.favorites.includes(quote.id)}
+                  onClick={() => favorite(quote.id)}
+                >
+                  Favorite quote
+                </button>
+                <button
+                  type="button"
+                  disabled={preparing}
+                  onClick={() => void download(quote)}
+                >
+                  Download quote card
+                </button>
+              </div>
+            </details>
           </>
         ) : (
           <p>Choose at least one category to see a daily quote.</p>
