@@ -549,6 +549,49 @@ function Dashboard({
             }))
           }
         />
+        <section
+          className="retention-panel"
+          aria-labelledby="today-priorities"
+          aria-busy={prioritySavePending}
+        >
+          <div className="retention-panel-heading">
+            <h2 id="today-priorities">Today’s priorities</h2>
+            {prioritySavePending && (
+              <span className="retention-note">Saving…</span>
+            )}
+            {checked.some(Boolean) && (
+              <span className="retention-note">
+                {checked.filter(Boolean).length} done
+              </span>
+            )}
+          </div>
+          <div className="retention-priorities">
+            {[0, 1, 2].map((index) => (
+              <div
+                className="retention-priority"
+                key={index}
+                data-done={checked[index] || undefined}
+              >
+                <input
+                  type="checkbox"
+                  aria-label={`Complete priority ${index + 1}`}
+                  disabled={!priorities[index]?.trim()}
+                  checked={checked[index] ?? false}
+                  onChange={() => updatePriority(index)}
+                />
+                <input
+                  aria-label={`Priority ${index + 1}`}
+                  maxLength={120}
+                  placeholder={`Priority ${index + 1}`}
+                  value={priorities[index] ?? ""}
+                  onChange={(event) =>
+                    updatePriority(index, event.target.value)
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </section>
         <section className="retention-panel">
           <div className="retention-panel-heading">
             <h2>Today’s focus</h2>
@@ -634,64 +677,6 @@ function Dashboard({
             />
           )}
         </section>
-        <details className="retention-panel today-perspective">
-          <summary>Time in perspective</summary>
-          <Progress
-            label="Day elapsed"
-            fraction={elapsedFraction(now, today, addDays(today, 1))}
-          />
-          <Progress
-            label="Week elapsed"
-            fraction={elapsedFraction(now, week, addDays(week, 7))}
-          />
-          <Progress
-            label="Year elapsed"
-            fraction={elapsedFraction(now, year, anniversary(year, 1))}
-          />
-        </details>
-        <section
-          className="retention-panel"
-          aria-labelledby="today-priorities"
-          aria-busy={prioritySavePending}
-        >
-          <div className="retention-panel-heading">
-            <h2 id="today-priorities">Today’s priorities</h2>
-            {prioritySavePending && (
-              <span className="retention-note">Saving…</span>
-            )}
-            {checked.some(Boolean) && (
-              <span className="retention-note">
-                {checked.filter(Boolean).length} done
-              </span>
-            )}
-          </div>
-          <div className="retention-priorities">
-            {[0, 1, 2].map((index) => (
-              <div
-                className="retention-priority"
-                key={index}
-                data-done={checked[index] || undefined}
-              >
-                <input
-                  type="checkbox"
-                  aria-label={`Complete priority ${index + 1}`}
-                  disabled={!priorities[index]?.trim()}
-                  checked={checked[index] ?? false}
-                  onChange={() => updatePriority(index)}
-                />
-                <input
-                  aria-label={`Priority ${index + 1}`}
-                  maxLength={120}
-                  placeholder={`Priority ${index + 1}`}
-                  value={priorities[index] ?? ""}
-                  onChange={(event) =>
-                    updatePriority(index, event.target.value)
-                  }
-                />
-              </div>
-            ))}
-          </div>
-        </section>
         <section className="retention-panel">
           <div className="retention-panel-heading">
             <h2>This week in focus</h2>
@@ -712,6 +697,21 @@ function Dashboard({
               : "No focus time recorded this week."}
           </p>
         </section>
+        <details className="retention-panel today-perspective">
+          <summary>Time in perspective</summary>
+          <Progress
+            label="Day elapsed"
+            fraction={elapsedFraction(now, today, addDays(today, 1))}
+          />
+          <Progress
+            label="Week elapsed"
+            fraction={elapsedFraction(now, week, addDays(week, 7))}
+          />
+          <Progress
+            label="Year elapsed"
+            fraction={elapsedFraction(now, year, anniversary(year, 1))}
+          />
+        </details>
         {upcoming.length > 0 && (
           <section className="retention-panel">
             <h2>Coming up</h2>

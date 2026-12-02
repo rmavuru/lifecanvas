@@ -26,3 +26,7 @@ All marks are original concept explorations. Test a reversed porcelain treatment
 - Regenerate utility landing pages, Open Graph assets and tags, social image alt text, WebApplication structured data, sitemap, canonical URLs and robots policy on the approved origin.
 - Verify quote, session, countdown and Journey poster exports and shared links. Preserve existing app routes and browser storage keys. If hosting origin changes, explain origin-specific storage and provide the existing export/restore path.
 - Update documentation, preview communication and support references. Review metadata and exports on staging. Keep the current GitHub repository name unless separately approved.
+
+## First Light refinement
+
+The owner chose First Light as the preferred direction. The [app icon concept](brand/first-light-app-icon.svg) uses a solid evergreen field, a brighter sunrise and two heavier horizons so it can stand alone at favicon sizes on both light and dark interfaces. The mark is staged for review alongside the other concepts. LifeCanvas is still the operational name while clearance and the final name remain unresolved.

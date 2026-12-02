@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { civilDate, localDate } from "./calendar";
 import type { FocusRecord, Goal } from "./data";
 import { formatTimer } from "./timer";
+import "./session-history.css";
 
 export function SessionHistory({
   sessions,

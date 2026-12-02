@@ -923,18 +923,8 @@
 .retention-goals summary {
   cursor: pointer;
 }
-.history-filters label {
-  display: grid;
-  gap: 4px;
-}
 .retention-month-days [data-chapter] {
   border-radius: 1px;
-}
-.session-history .retention-form {
-  flex-basis: 100%;
-}
-.session-history .retention-list li {
-  flex-wrap: wrap;
 }
 
 .retention-visualizer:not(:has([aria-expanded="true"]))
@@ -965,4 +955,14 @@
 .wisdom-actions [aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+@media (min-width: 360px) and (max-width: 760px) {
+  .retention-year-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .retention-month {
+    gap: 5px;
+    padding: 6px;
+  }
 }

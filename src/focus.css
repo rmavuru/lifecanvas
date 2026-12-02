@@ -1093,16 +1093,6 @@
   padding: 0;
 }
 
-.lc-duration-digits .lc-focus-timer {
-  display: block;
-}
-
-.lc-duration-affordance {
-  display: block;
-  font-size: 0.8rem;
-  text-shadow: 0 1px 5px black;
-}
-
 .lc-duration-presets,
 .lc-duration-fields {
   display: flex;
@@ -1149,4 +1139,13 @@
   content: "";
   inset: 0;
   position: absolute;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .lc-focus-scene:not(:has(.lc-duration-editor)) .lc-duration-presets {
+    display: none;
+  }
+  .lc-focus-scene:has(.lc-duration-face) {
+    --timer-height-cap: 29svh;
+  }
 }
