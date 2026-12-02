@@ -11,6 +11,20 @@
   --accent-soft: #e5ede8;
   --sidebar: #efeeea;
   --danger: #9a332d;
+  --photo-control: color-mix(in srgb, var(--accent) 38%, #101014);
+  --photo-control-glass: color-mix(
+    in srgb,
+    var(--photo-control) 92%,
+    transparent
+  );
+  --photo-control-hover: color-mix(
+    in srgb,
+    var(--photo-control) 58%,
+    var(--accent)
+  );
+  --photo-selection: color-mix(in srgb, var(--accent) 16%, white);
+  --photo-selection-hover: color-mix(in srgb, var(--accent) 28%, white);
+  --photo-ink: #ffffff;
   background: var(--paper);
   color: var(--ink);
   color-scheme: light;
@@ -446,7 +460,7 @@ input[type="checkbox"] {
     padding: 12px;
     border: 1px solid var(--line);
     border-radius: 20px;
-    box-shadow: 0 12px 50px #102b203b;
+    box-shadow: 0 12px 50px rgb(0 0 0 / 23%);
   }
 
   .workspace,
@@ -469,7 +483,7 @@ input[type="checkbox"] {
     position: fixed;
     inset: 0;
     z-index: 11;
-    background: #07181270;
+    background: rgb(0 0 0 / 44%);
     border: 0;
     border-radius: 0;
   }
@@ -528,4 +542,29 @@ input[type="checkbox"] {
     justify-content: center;
     padding-inline: 0;
   }
+}
+
+/* Keep native disclosure semantics while matching the workspace's controls. */
+.retention summary,
+.session-history summary {
+  list-style: none;
+}
+.retention summary::-webkit-details-marker,
+.session-history summary::-webkit-details-marker {
+  display: none;
+}
+.retention summary::before,
+.session-history summary::before {
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  display: inline-block;
+  height: 0.42em;
+  margin-inline: 0.18em 0.65em;
+  transform: translateY(-0.1em) rotate(-45deg);
+  width: 0.42em;
+}
+.retention details[open] > summary::before,
+.session-history details[open] > summary::before {
+  transform: translateY(-0.22em) rotate(45deg);
 }

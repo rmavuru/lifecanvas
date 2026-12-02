@@ -1,22 +1,10 @@
 .retention {
-  --retention-grid-past: #387b69;
-  --retention-grid-future: #dbe8e1;
+  --retention-grid-past: var(--accent);
+  --retention-grid-future: var(--accent-soft);
   width: min(100%, 72rem);
   margin-inline: auto;
   padding-block: clamp(0.5rem, 2vw, 1.5rem) 3rem;
   color: var(--ink, #1a2823);
-}
-
-[data-theme="dark"] .retention {
-  --retention-grid-past: #8dd4bb;
-  --retention-grid-future: #344742;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-theme="system"] .retention {
-    --retention-grid-past: #8dd4bb;
-    --retention-grid-future: #344742;
-  }
 }
 
 .retention h1,
@@ -606,6 +594,11 @@
   --retention-grid-marker: #ffd16b;
 }
 
+.retention-visualizer[data-palette="fern"] {
+  --retention-grid-past: #387b69;
+  --retention-grid-future: #dbe8e1;
+}
+
 .retention-visualizer[data-palette="indigo"] {
   --retention-grid-past: #51479a;
   --retention-grid-future: #e0ddf4;
@@ -616,7 +609,7 @@
   --retention-grid-future: #f0ded6;
 }
 
-[data-theme="dark"] .retention-visualizer {
+[data-theme="dark"] .retention-visualizer[data-palette="fern"] {
   --retention-grid-past: #8dd4bb;
   --retention-grid-future: #334840;
 }
@@ -632,7 +625,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  [data-theme="system"] .retention-visualizer {
+  [data-theme="system"] .retention-visualizer[data-palette="fern"] {
     --retention-grid-past: #8dd4bb;
     --retention-grid-future: #334840;
   }
@@ -780,7 +773,7 @@
   grid-column: 1 / -1;
 }
 .wisdom-card figure {
-  margin: 0.7rem 0 1rem;
+  margin: 0.55rem 0 0.8rem;
 }
 .wisdom-card blockquote {
   margin: 0 0 0.4rem;
@@ -791,11 +784,11 @@
   font-size: 0.875rem;
 }
 .wisdom-card details {
-  margin-top: 0.85rem;
+  margin-top: 0.7rem;
 }
 .wisdom-card summary {
   cursor: pointer;
-  padding-block: 0.4rem;
+  padding-block: 0.32rem;
 }
 .wisdom-card label {
   display: flex;
@@ -855,11 +848,11 @@
 
 @media (max-width: 760px) {
   .retention-panel.wisdom-card {
-    padding-block: 14px;
+    padding-block: 12px;
   }
 
   .wisdom-card figure {
-    margin-block: 8px;
+    margin-block: 7px;
   }
 }
 
@@ -987,4 +980,16 @@
   color: var(--accent);
   font-size: 0.9rem;
   padding: 8px;
+}
+
+.retention-goal-metric {
+  color: var(--ink);
+  font: 550 clamp(1.3rem, 3vw, 1.7rem)/1.1 var(--display);
+}
+.retention-goal-metric span {
+  color: var(--muted);
+  font:
+    0.85rem "Inter Variable",
+    system-ui,
+    sans-serif;
 }

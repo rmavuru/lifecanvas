@@ -559,7 +559,7 @@ function Dashboard({
             className="retention-button"
             onClick={() => navigateToFocus()}
           >
-            Open Focus Studio
+            Start focusing
           </button>
         </div>
         <time className="retention-clock" dateTime={now.toISOString()}>
@@ -1321,13 +1321,15 @@ function Investments({
                         </button>
                       </details>
                     </div>
+                    <p className="retention-goal-metric">
+                      {formatHours(total)} <span>invested</span>
+                    </p>
                     <Progress
                       label={`${hourTargetFormat.format(goal.targetHours)} hr target`}
                       fraction={fraction}
-                      detail={formatHours(total)}
+                      detail={`${Math.round(fraction * 100)}% complete`}
                     />
                     <p className="retention-note">
-                      {Math.round(fraction * 100)}% complete ·{" "}
                       {formatHours(
                         Math.max(0, goal.targetHours * 3_600_000 - total),
                       )}{" "}
@@ -1603,7 +1605,7 @@ function TimeGrid({
   filled: number;
   label: string;
   markers: GridMarker[];
-  palette: GridPaletteName;
+  palette: GridPaletteName | undefined;
   start: Date;
   chapters: NonNullable<Profile["lifeChapters"]>;
 }) {
@@ -1818,8 +1820,8 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
     ? Math.floor(calendarDaysBetween(birthDate, today) / 7)
     : 0;
   const birthMin = localDate(anniversary(today, -125));
-  const palette = profile.visualizerPalette ?? "fern";
-  const { exportColor, theme } = gridPalettes[palette];
+  const palette = profile.visualizerPalette;
+  const { exportColor, theme } = gridPalettes[palette ?? "fern"];
   const markers = useMemo(() => {
     if (profile.showVisualizerMilestones === false) return [];
     const start =
@@ -2085,16 +2087,17 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                   <label>
                     Grid color
                     <select
-                      value={palette}
+                      value={palette ?? ""}
                       onChange={(event) => {
-                        const visualizerPalette = event.target
-                          .value as GridPaletteName;
+                        const visualizerPalette = event.target.value as
+                          GridPaletteName | "";
                         onProfileChange((current) => ({
                           ...current,
-                          visualizerPalette,
+                          visualizerPalette: visualizerPalette || undefined,
                         }));
                       }}
                     >
+                      <option value="">Workspace theme</option>
                       {Object.entries(gridPalettes).map(([value, { name }]) => (
                         <option key={value} value={value}>
                           {name}
