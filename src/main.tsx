@@ -108,6 +108,7 @@ function useWorkspace() {
 
 function App() {
   const [page, setPage] = useState(pageFromLocation);
+  const [focusNavExpanded, setFocusNavExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusKey, setFocusKey] = useState(0);
   const [immersive, setImmersive] = useState(false);
@@ -178,6 +179,9 @@ function App() {
     <div
       className="app-shell"
       data-page={page}
+      data-focus-rail={
+        page === "focus" && !focusNavExpanded ? "true" : undefined
+      }
       data-immersive={page === "focus" && immersive ? "true" : undefined}
     >
       <a className="skip-link" href="#content" inert={menuOpen}>
@@ -195,12 +199,30 @@ function App() {
       >
         <a
           className="brand"
+          aria-label={brand.name}
           inert={menuOpen}
           href={hrefFor("focus")}
           onClick={(e) => navigate("focus", e)}
         >
-          <img src={brand.icon} alt="" width="36" height="36" /> {brand.name}
+          <img src={brand.icon} alt="" width="36" height="36" />{" "}
+          <span>{brand.name}</span>
         </a>
+        {page === "focus" && (
+          <button
+            type="button"
+            className="focus-nav-toggle"
+            aria-controls="workspace-nav"
+            aria-expanded={focusNavExpanded}
+            aria-label={
+              focusNavExpanded
+                ? "Collapse workspace navigation"
+                : "Expand workspace navigation"
+            }
+            onClick={() => setFocusNavExpanded(!focusNavExpanded)}
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
+        )}
         {menuOpen && (
           <button
             type="button"
@@ -225,24 +247,36 @@ function App() {
                 className="nav-item"
                 key={id}
                 href={hrefFor(id)}
+                aria-label={name}
+                title={name}
                 aria-current={page === id ? "page" : undefined}
                 onClick={(e) => navigate(id, e)}
               >
-                <Icon size={19} strokeWidth={1.75} aria-hidden="true" /> {name}
+                <Icon size={19} strokeWidth={1.75} aria-hidden="true" />{" "}
+                <span>{name}</span>
               </a>
             ))}
           </nav>
           <div className="side-footer">
-            <a className="nav-item" href="/tools/">
-              <CircleHelp size={19} aria-hidden="true" /> Free tools
+            <a
+              className="nav-item"
+              href="/tools/"
+              aria-label="Free tools"
+              title="Free tools"
+            >
+              <CircleHelp size={19} aria-hidden="true" />{" "}
+              <span>Free tools</span>
             </a>
             <a
               className="nav-item"
               href={hrefFor("settings")}
+              aria-label="Settings"
+              title="Settings"
               aria-current={page === "settings" ? "page" : undefined}
               onClick={(e) => navigate("settings", e)}
             >
-              <SettingsIcon size={19} aria-hidden="true" /> Settings
+              <SettingsIcon size={19} aria-hidden="true" />{" "}
+              <span>Settings</span>
             </a>
             <p className="side-signature">{brand.tagline}</p>
           </div>

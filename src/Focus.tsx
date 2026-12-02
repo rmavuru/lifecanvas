@@ -141,6 +141,10 @@ const duration = (raw: unknown, fallback: number) => {
 type Preferences = {
   timer: Timer;
   work: number;
+  countdown?: number;
+  longRest: number;
+  workPerLongRest: number;
+  workCompleted: number;
   rest: number;
   categories: string[];
   category: string;
@@ -168,6 +172,9 @@ function defaultPreferences(): Preferences {
     timer: newTimer("timer", "work", 25),
     work: 25,
     rest: 5,
+    longRest: 15,
+    workPerLongRest: 4,
+    workCompleted: 0,
     categories: defaultCategories,
     category: "Deep work",
     intention: "",
@@ -243,7 +250,9 @@ function initialPreferences(): Preferences {
     ...(configuration && { appliedConfiguration: configuration }),
     ...(configuresTimer && {
       category: preset?.[1] ?? stored.category,
-      work: requestedMinutes,
+      ...(routeMode === "pomodoro"
+        ? { work: requestedMinutes }
+        : { countdown: requestedMinutes }),
       timer: newTimer(routeMode ?? "timer", "work", requestedMinutes),
     }),
     ...(environment && { environment: environment[0] }),
@@ -300,6 +309,8 @@ export function Focus({
       ? "sounds"
       : null;
   });
+  const [durationDraft, setDurationDraft] = useState<string[] | null>(null);
+  const [durationError, setDurationError] = useState("");
   const [quiet, setQuiet] = useState(false);
   const [mixing, setMixing] = useState(false);
   const [soundBusy, setSoundBusy] = useState(false);
@@ -326,6 +337,7 @@ export function Focus({
   const [format, setFormat] = useState<ShareFormat>("square");
   const [shareNotice, setShareNotice] = useState("");
   const mixer = useRef<AmbientMixer | null>(null);
+  const finishingMixer = useRef<AmbientMixer | null>(null);
   const tonePreview = useRef<AmbientMixer | null>(null);
   const previewTimeout = useRef<number | undefined>(undefined);
   const stopTonePreview = useCallback(() => {
@@ -338,6 +350,8 @@ export function Focus({
       stopTonePreview();
       const current = mixer.current;
       mixer.current = null;
+      finishingMixer.current?.close();
+      finishingMixer.current = current;
       current?.finish(volume);
       setMixing(false);
       setSoundBusy(false);
@@ -352,6 +366,17 @@ export function Focus({
     environments[0];
   const active = timer.status === "running";
   const locked = active || timer.status === "paused";
+  const isLongBreak =
+    preferences.workCompleted > 0 &&
+    preferences.workCompleted % preferences.workPerLongRest === 0;
+  const durationField =
+    timer.mode === "timer"
+      ? "countdown"
+      : timer.phase === "work"
+        ? "work"
+        : isLongBreak
+          ? "longRest"
+          : "rest";
 
   const immersive = minimal || fullscreenFallback;
   const autoHide = full || fullscreenFallback || preferences.autoHide;
@@ -583,6 +608,10 @@ export function Focus({
         ? {
             ...current,
             timer: complete(timer, endTime),
+            workCompleted:
+              timer.mode === "pomodoro" && timer.phase === "work"
+                ? current.workCompleted + 1
+                : current.workCompleted,
             pendingSessions: session
               ? [...current.pendingSessions, session]
               : current.pendingSessions,
@@ -638,8 +667,17 @@ export function Focus({
 
   function selectMode(mode: Mode) {
     stopSound();
+    setDurationDraft(null);
     setNotice("");
-    update({ timer: newTimer(mode, "work", preferences.work) });
+    update({
+      timer: newTimer(
+        mode,
+        "work",
+        mode === "timer"
+          ? (preferences.countdown ?? preferences.work)
+          : preferences.work,
+      ),
+    });
   }
 
   function applyPreset(preset: (typeof presets)[number]) {
@@ -647,7 +685,7 @@ export function Focus({
     const [, category, work] = preset;
     update({
       category,
-      work,
+      ...(timer.mode === "pomodoro" ? { work } : { countdown: work }),
       timer: newTimer(
         timer.mode === "clock" ? "timer" : timer.mode,
         "work",
@@ -656,9 +694,28 @@ export function Focus({
     });
   }
 
-  function changeDuration(field: "work" | "rest", minutes: number) {
+  function openDuration() {
+    const seconds = Math.round(timer.limitMs / 1000);
+    setDurationError("");
+    setDurationDraft(
+      [
+        Math.floor(seconds / 3600),
+        Math.floor(seconds / 60) % 60,
+        seconds % 60,
+      ].map(String),
+    );
+  }
+
+  function changeDuration(
+    field: "work" | "rest" | "longRest" | "countdown",
+    minutes: number,
+  ) {
     const rebuild =
-      field === "work" ? timer.phase === "work" : timer.phase === "break";
+      timer.mode === "pomodoro"
+        ? timer.phase === "work"
+          ? field === "work"
+          : field === (isLongBreak ? "longRest" : "rest")
+        : timer.mode === "timer" && field === "countdown";
     update({
       [field]: minutes,
       ...(rebuild && { timer: newTimer(timer.mode, timer.phase, minutes) }),
@@ -666,6 +723,7 @@ export function Focus({
   }
 
   function handlePrimary() {
+    setDurationDraft(null);
     const instant = Date.now();
     setNow(instant);
     if (isDue(timer, instant)) return;
@@ -690,7 +748,7 @@ export function Focus({
     }
     const current =
       timer.status === "complete"
-        ? newTimer(timer.mode, timer.phase, preferences.work)
+        ? newTimer(timer.mode, timer.phase, timer.limitMs / 60_000)
         : timer;
     update({ timer: start(current, instant, draft) });
     if (!mixer.current && (hasSound || preferences.chimeVolume > 0))
@@ -726,7 +784,11 @@ export function Focus({
       timer: newTimer(
         timer.mode,
         phase,
-        phase === "work" ? preferences.work : preferences.rest,
+        phase === "work"
+          ? preferences.work
+          : isLongBreak
+            ? preferences.longRest
+            : preferences.rest,
       ),
     });
     setNotice(phase === "work" ? "Work interval ready" : "Break ready");
@@ -777,6 +839,7 @@ export function Focus({
     setSoundBusy(true);
     setAudioNotice("");
     stopTonePreview();
+    finishingMixer.current?.close();
     const current = mixer.current ?? new AmbientMixer();
     mixer.current = current;
     try {
@@ -796,6 +859,21 @@ export function Focus({
   function toggleSound() {
     if (mixing) stopSound();
     else void startSound(true);
+  }
+
+  async function previewCompletion() {
+    if (preferences.mute || preferences.chimeVolume === 0) return;
+    stopTonePreview();
+    const preview = new AmbientMixer();
+    tonePreview.current = preview;
+    try {
+      await preview.connect();
+      if (tonePreview.current === preview)
+        preview.finish(preferences.chimeVolume);
+    } catch {
+      if (tonePreview.current === preview)
+        setNotice("Completion sound could not play.");
+    }
   }
 
   async function playTonePreview() {
@@ -1042,14 +1120,110 @@ export function Focus({
               ))}
             </div>
           </div>
-          <div
-            className="lc-focus-timer"
-            data-long={timer.mode !== "clock" && display.length > 5}
-            role="timer"
-            aria-label={timer.mode === "clock" ? "Local time" : "Session time"}
-          >
-            {display}
-          </div>
+          {timer.limitMs > 0 && timer.status === "idle" && (
+            <button
+              type="button"
+              className="lc-duration-digits"
+              aria-label="Edit duration"
+              onClick={openDuration}
+            >
+              <span
+                className="lc-focus-timer"
+                data-long={display.length > 5}
+                role="timer"
+                aria-label="Session time"
+              >
+                {display}
+              </span>
+              <span className="lc-duration-affordance">Edit duration</span>
+            </button>
+          )}
+          {!(timer.limitMs > 0 && timer.status === "idle") && (
+            <div
+              className="lc-focus-timer"
+              data-long={timer.mode !== "clock" && display.length > 5}
+              role="timer"
+              aria-label={
+                timer.mode === "clock" ? "Local time" : "Session time"
+              }
+            >
+              {display}
+            </div>
+          )}
+          {timer.limitMs > 0 &&
+            timer.status === "idle" &&
+            !controlsHidden &&
+            !durationDraft && (
+              <div
+                className="lc-duration-presets"
+                aria-label="Quick durations"
+                role="group"
+              >
+                {[5, 15, 25, 45, 60, 90].map((minutes) => (
+                  <button
+                    className="lc-focus-secondary"
+                    type="button"
+                    key={minutes}
+                    onClick={() => changeDuration(durationField, minutes)}
+                  >
+                    {minutes} min
+                  </button>
+                ))}
+              </div>
+            )}
+          {durationDraft && !locked && timer.limitMs > 0 && (
+            <form
+              className="lc-duration-editor"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const [hours, minutes, seconds] = durationDraft.map(Number);
+                const total = hours * 3600 + minutes * 60 + seconds;
+                if (
+                  !durationDraft.every((value) => /^\d+$/.test(value)) ||
+                  minutes > 59 ||
+                  seconds > 59 ||
+                  total < 1 ||
+                  total > 10800
+                ) {
+                  setDurationError(
+                    "Enter a duration from 1 second to 3 hours.",
+                  );
+                  return;
+                }
+                changeDuration(durationField, total / 60);
+                setDurationDraft(null);
+              }}
+            >
+              <div className="lc-duration-fields">
+                {["Hours", "Minutes", "Seconds"].map((label, index) => (
+                  <label key={label}>
+                    {label}
+                    <input
+                      autoFocus={index === 0}
+                      inputMode="numeric"
+                      pattern="[0-9]+"
+                      maxLength={2}
+                      value={durationDraft[index]}
+                      onChange={(event) =>
+                        setDurationDraft(
+                          durationDraft.map((value, position) =>
+                            position === index ? event.target.value : value,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              {durationError && <p role="alert">{durationError}</p>}
+              <div className="lc-duration-presets">
+                <button type="submit">Set duration</button>
+                <button type="button" onClick={() => setDurationDraft(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
           <p className="lc-focus-timer-label">{displayLabel}</p>
           {timer.mode === "clock" && !controlsHidden && (
             <p className="lc-focus-clock-date">{fullDateFormat.format(now)}</p>
@@ -1557,16 +1731,24 @@ export function Focus({
                           type="number"
                           min="1"
                           max="180"
-                          key={preferences.work}
-                          defaultValue={preferences.work}
+                          key={preferences.work + (preferences.countdown ?? 0)}
+                          defaultValue={
+                            timer.mode === "timer"
+                              ? (preferences.countdown ?? preferences.work)
+                              : preferences.work
+                          }
                           onBlur={(event) => {
+                            const field =
+                              timer.mode === "timer" ? "countdown" : "work";
+                            const previous =
+                              preferences[field] ?? preferences.work;
                             const value = duration(
                               event.target.value,
-                              preferences.work,
+                              previous,
                             );
                             event.target.value = String(value);
-                            if (value !== preferences.work)
-                              changeDuration("work", value);
+                            if (value !== previous)
+                              changeDuration(field, value);
                           }}
                           onKeyDown={(event) => {
                             if (event.key === "Enter")
@@ -1598,6 +1780,50 @@ export function Focus({
                         />
                       </label>
                     </div>
+                    {timer.mode === "pomodoro" && (
+                      <div className="lc-focus-form-row">
+                        <label>
+                          Long break minutes
+                          <input
+                            type="number"
+                            min="1"
+                            max="180"
+                            defaultValue={preferences.longRest}
+                            onBlur={(event) =>
+                              changeDuration(
+                                "longRest",
+                                duration(
+                                  event.target.value,
+                                  preferences.longRest,
+                                ),
+                              )
+                            }
+                          />
+                        </label>
+                        <label>
+                          Focus sessions before a long break
+                          <input
+                            type="number"
+                            min="2"
+                            max="12"
+                            defaultValue={preferences.workPerLongRest}
+                            onBlur={(event) => {
+                              const next = event.target.valueAsNumber;
+                              if (
+                                Number.isInteger(next) &&
+                                next >= 2 &&
+                                next <= 12
+                              )
+                                update({ workPerLongRest: next });
+                              else
+                                event.target.value = String(
+                                  preferences.workPerLongRest,
+                                );
+                            }}
+                          />
+                        </label>
+                      </div>
+                    )}
                     <label>
                       Intention{" "}
                       <input
@@ -1678,6 +1904,14 @@ export function Focus({
                       }
                     />
                   </label>
+                  <button
+                    type="button"
+                    className="lc-focus-secondary"
+                    onClick={() => void previewCompletion()}
+                    disabled={preferences.mute || !preferences.chimeVolume}
+                  >
+                    Preview completion sound
+                  </button>
                   <button
                     type="button"
                     className="lc-focus-secondary lc-focus-notify"

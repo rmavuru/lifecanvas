@@ -25,7 +25,10 @@ export function newTimer(
     id: crypto.randomUUID(),
     mode,
     phase,
-    limitMs: mode === "stopwatch" || mode === "clock" ? 0 : minutes * 60_000,
+    limitMs:
+      mode === "stopwatch" || mode === "clock"
+        ? 0
+        : Math.round(minutes * 60_000),
     elapsedMs: 0,
     startedAt: null,
     status: "idle",

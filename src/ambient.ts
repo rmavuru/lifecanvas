@@ -299,7 +299,6 @@ export class AmbientMixer {
       this.close();
       return;
     }
-    this.context = null;
     this.master = null;
     const sources = [...this.tracks.values()].map(({ source }) => source);
     if (this.beat) sources.push(this.beat.source);
@@ -312,30 +311,36 @@ export class AmbientMixer {
     sources.forEach((source) => source.stop(end));
     const close = () => {
       window.clearTimeout(fallback);
+      if (this.context === context) this.context = null;
       if (context.state !== "closed")
         void context.close().catch(() => undefined);
     };
-    const fallback = window.setTimeout(close, 1400);
+    const fallback = window.setTimeout(close, chimeVolume > 0 ? 3450 : 300);
     // The silent oscillator also provides an audio-clock deadline for cleanup.
-    [523.25, 659.25, 783.99]
-      .slice(0, chimeVolume > 0 ? 3 : 1)
+    [523.25, 659.25, 783.99, 1046.5]
+      .slice(0, chimeVolume > 0 ? 4 : 1)
       .forEach((pitch, index) => {
         const tone = context.createOscillator();
         const envelope = context.createGain();
-        const start = end + index * 0.09;
-        const stop = start + (chimeVolume > 0 ? 0.36 : 0.01);
+        const start = end + index * 0.38;
+        const stop = start + (chimeVolume > 0 ? 1.53 : 0.01);
         tone.type = "sine";
         tone.frequency.value = pitch;
         envelope.gain.setValueAtTime(0, start);
         envelope.gain.linearRampToValueAtTime(
-          chimeVolume * 0.00055,
+          chimeVolume * 0.00165,
           start + 0.008,
         );
+        if (chimeVolume > 0)
+          envelope.gain.exponentialRampToValueAtTime(
+            chimeVolume * 0.00012,
+            stop - 0.06,
+          );
         envelope.gain.linearRampToValueAtTime(0, stop);
         tone.connect(envelope).connect(context.destination);
         tone.start(start);
         tone.stop(stop);
-        if (index === (chimeVolume > 0 ? 2 : 0)) {
+        if (index === (chimeVolume > 0 ? 3 : 0)) {
           tone.onended = close;
         }
       });
