@@ -139,6 +139,7 @@ test("edits an investment target and persists the new value", async ({
   await page.getByLabel("Goal name").fill("Read widely");
   await page.getByLabel("Target hours").fill("100");
   await page.getByRole("button", { name: "Create goal" }).click();
+  await page.getByText("Options", { exact: true }).click();
   await page.getByRole("button", { name: "Edit Read widely" }).click();
   await page.getByLabel("Target hours").fill("125");
   await page.getByRole("button", { name: "Save goal" }).click();

@@ -966,3 +966,25 @@
     padding: 6px;
   }
 }
+
+.retention-export-dialog {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  max-width: min(92vw, 460px);
+  padding: 18px;
+  width: 100%;
+}
+
+.retention-export-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.goal-options {
+  flex: none;
+}
+.goal-options summary {
+  color: var(--accent);
+  font-size: 0.9rem;
+  padding: 8px;
+}

@@ -68,6 +68,50 @@ test("shows the owner's Work chapter and December milestone in the default year"
   );
 });
 
+test("keeps year boundaries, overlapping chapters, leap day, and poster privacy intact", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 11, 2, 12) });
+  await page.goto("/visualizer/");
+  await page.getByRole("button", { name: "Previous year" }).click();
+  await page.getByRole("button", { name: "Previous year" }).click();
+  await expect(page.locator(".retention-month-days > span")).toHaveCount(366);
+  await page.getByRole("button", { name: "Add moment" }).click();
+  await page.getByRole("button", { name: "Chapters", exact: true }).click();
+  for (const [name, start, end] of [
+    ["Across years", "2023-12-28", "2024-03-02"],
+    ["Leap moment", "2024-02-29", "2024-03-01"],
+  ]) {
+    await page.getByRole("button", { name: "Add chapter" }).click();
+    await page.getByLabel("Chapter title").fill(name);
+    await page.getByLabel("Start date").fill(start);
+    await page.getByLabel("End date").fill(end);
+    await page.getByRole("button", { name: "Save chapter" }).click();
+  }
+  await expect(
+    page.locator(".retention-month-days [data-chapter]"),
+  ).toHaveCount(62);
+  await expect(
+    page.getByRole("img", { name: /Feb 29.*Across years.*Leap moment/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Milestones", exact: true }).click();
+  await page.getByRole("button", { name: "Add milestone" }).click();
+  await page.getByLabel("Milestone name").fill("A private milestone");
+  await page.getByLabel("Milestone date").fill("2024-02-29");
+  await page.getByRole("button", { name: "Save milestone" }).click();
+  await expect(
+    page.locator(".retention-month-days [data-chapter][data-marked]"),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "Export poster" }).click();
+  await expect(page.getByLabel("Include milestone markers")).not.toBeChecked();
+  await page.getByLabel("Image format").selectOption("story");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save year poster" }).click();
+  await expect((await download).suggestedFilename()).toBe(
+    "lifecanvas-card.png",
+  );
+});
+
 test("bounds and filters large local histories and edits records", async ({
   page,
 }) => {

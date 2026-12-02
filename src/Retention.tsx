@@ -196,6 +196,34 @@ function ShareButton({
   );
 }
 
+function AchievementExport(props: React.ComponentProps<typeof ShareButton>) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        className="retention-button retention-secondary"
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+      >
+        Export achievement
+      </button>
+      <dialog
+        className="retention-export-dialog"
+        ref={dialog}
+        aria-label="Export achievement"
+      >
+        <div className="retention-panel-heading">
+          <h2>Export achievement</h2>
+          <button type="button" onClick={() => dialog.current?.close()}>
+            Close
+          </button>
+        </div>
+        <ShareButton {...props} />
+      </dialog>
+    </>
+  );
+}
+
 function Milestones({
   items,
   onChange,
@@ -665,7 +693,7 @@ function Dashboard({
             </form>
           )}
           {todaySessions.length > 0 && (
-            <ShareButton
+            <AchievementExport
               eyebrow="Daily focus"
               title="A day of intentional time"
               detail={`${todaySessions.length} recorded ${todaySessions.length === 1 ? "session" : "sessions"}`}
@@ -1271,22 +1299,27 @@ function Investments({
                   <li key={goal.id}>
                     <div className="retention-panel-heading">
                       <h3>{goal.title}</h3>
-                      <button
-                        type="button"
-                        className="retention-text-button"
-                        aria-label={`Edit ${goal.title}`}
-                        onClick={() => {
-                          setLogGoal(null);
-                          setError("");
-                          setDraft({
-                            id: goal.id,
-                            title: goal.title,
-                            hours: String(goal.targetHours),
-                          });
-                        }}
-                      >
-                        Edit
-                      </button>
+                      <details className="goal-options">
+                        <summary aria-label={`Options for ${goal.title}`}>
+                          Options
+                        </summary>
+                        <button
+                          type="button"
+                          className="retention-text-button"
+                          aria-label={`Edit ${goal.title}`}
+                          onClick={() => {
+                            setLogGoal(null);
+                            setError("");
+                            setDraft({
+                              id: goal.id,
+                              title: goal.title,
+                              hours: String(goal.targetHours),
+                            });
+                          }}
+                        >
+                          Edit
+                        </button>
+                      </details>
                     </div>
                     <Progress
                       label={`${hourTargetFormat.format(goal.targetHours)} hr target`}
