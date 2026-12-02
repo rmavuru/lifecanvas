@@ -46,7 +46,7 @@ test("links a completed session to an investment and updates Today", async ({
   await page.getByRole("button", { name: "New goal" }).click();
   await page.getByLabel("Goal name").fill("Read 100 hours");
   await page.getByLabel("Target hours").fill("100");
-  await page.getByRole("button", { name: "Save goal" }).click();
+  await page.getByRole("button", { name: "Create goal" }).click();
   await expect(
     page.getByRole("heading", { name: "Read 100 hours" }),
   ).toBeVisible();
@@ -153,9 +153,8 @@ test("creates, shares and persists a countdown", async ({
 });
 
 test("exports, deletes and restores local profile data", async ({ page }) => {
-  await page.goto("/today/");
+  await page.goto("/settings/");
   await page.getByLabel("Your name").fill("Alex");
-  await page.getByRole("link", { name: "Settings" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup" }).click();
   const path = await (await download).path();
@@ -164,13 +163,11 @@ test("exports, deletes and restores local profile data", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText(
     "LifeCanvas data cleared on this device.",
   );
-  await page.getByRole("link", { name: "Today", exact: true }).click();
   await expect(page.getByLabel("Your name")).toHaveValue("");
-  await page.getByRole("link", { name: "Settings" }).click();
   await page.locator('input[type="file"]').setInputFiles(path!);
   await page.getByRole("button", { name: "Replace workspace" }).click();
   await expect(page.getByRole("status")).toHaveText("Workspace restored.");
-  await page.goto("/today/");
+  await page.goto("/settings/");
   await expect(page.getByLabel("Your name")).toHaveValue("Alex");
 });
 
@@ -210,9 +207,7 @@ test("mobile navigation, layout and core accessibility", async ({
   await expect(
     page.getByRole("heading", { name: "Life Journey" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Explore calendar and posters" })
-    .click();
+  await page.getByRole("button", { name: "My lifetime" }).click();
   await page.getByLabel("Birth date").fill("1995-06-05");
   await expect(
     page.getByRole("img", { name: /completed weeks/ }),

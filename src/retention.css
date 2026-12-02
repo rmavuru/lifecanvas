@@ -912,3 +912,57 @@
   gap: 4px;
   padding: 6px 12px;
 }
+
+.retention-hero h1 {
+  font-size: clamp(2rem, 5vw, 3.6rem);
+}
+.retention-panel.today-perspective {
+  align-self: start;
+}
+.today-perspective summary,
+.retention-goals summary {
+  cursor: pointer;
+}
+.history-filters label {
+  display: grid;
+  gap: 4px;
+}
+.retention-month-days [data-chapter] {
+  border-radius: 1px;
+}
+.session-history .retention-form {
+  flex-basis: 100%;
+}
+.session-history .retention-list li {
+  flex-wrap: wrap;
+}
+
+.retention-visualizer:not(:has([aria-expanded="true"]))
+  .retention-visual-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.retention-visualizer:not(:has([aria-expanded="true"]))
+  .retention-visual-options {
+  border-left: 0;
+  border-top: 1px solid var(--line);
+  padding: 8px 0 0;
+}
+
+@media (min-width: 1100px) {
+  .retention-year-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.wisdom-actions button {
+  display: grid;
+  min-height: 42px;
+  min-width: 42px;
+  padding: 0;
+  place-items: center;
+}
+
+.wisdom-actions [aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

@@ -1132,3 +1132,21 @@
 .lc-duration-fields input {
   width: 100%;
 }
+
+.lc-duration-face {
+  margin-inline: auto;
+  position: relative;
+  width: fit-content;
+}
+
+.lc-focus button.lc-duration-digits {
+  min-height: 34px;
+  font-size: 0.8rem;
+  text-shadow: 0 1px 5px black;
+}
+
+.lc-duration-digits::before {
+  content: "";
+  inset: 0;
+  position: absolute;
+}

@@ -1,3 +1,4 @@
+import { SessionHistory } from "./SessionHistory";
 import sceneSizes from "./scene-sizes.json";
 import { MetronomeControls } from "./MetronomeControls";
 import {
@@ -271,17 +272,11 @@ const clockFormat = new Intl.DateTimeFormat(undefined, {
 const fullDateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "full",
 });
-const historyFormat = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
 export function Focus({
   sessions,
   goals,
   onSession,
+  onChangeSession,
   onHiddenCompletion,
   onImmersiveChange,
   goalRequest,
@@ -290,6 +285,10 @@ export function Focus({
 }: {
   sessions: FocusRecord[];
   goals: Goal[];
+  onChangeSession: (
+    id: string,
+    replacement: FocusRecord | null,
+  ) => Promise<boolean>;
   onSession: (session: FocusRecord) => Promise<boolean>;
   onHiddenCompletion?: (title: string) => void;
   onImmersiveChange?: (immersive: boolean) => void;
@@ -324,7 +323,6 @@ export function Focus({
   const [sessionSaveFailed, setSessionSaveFailed] = useState(false);
   const [customCategory, setCustomCategory] = useState("");
   const [shareLink, setShareLink] = useState("");
-  const [historyExpanded, setHistoryExpanded] = useState(false);
   const studio = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
@@ -1121,22 +1119,23 @@ export function Focus({
             </div>
           </div>
           {timer.limitMs > 0 && timer.status === "idle" && (
-            <button
-              type="button"
-              className="lc-duration-digits"
-              aria-label="Edit duration"
-              onClick={openDuration}
-            >
-              <span
+            <div className="lc-duration-face">
+              <div
                 className="lc-focus-timer"
                 data-long={display.length > 5}
                 role="timer"
                 aria-label="Session time"
               >
                 {display}
-              </span>
-              <span className="lc-duration-affordance">Edit duration</span>
-            </button>
+              </div>
+              <button
+                type="button"
+                className="lc-duration-digits"
+                onClick={openDuration}
+              >
+                Edit duration
+              </button>
+            </div>
           )}
           {!(timer.limitMs > 0 && timer.status === "idle") && (
             <div
@@ -1995,85 +1994,37 @@ export function Focus({
               )}
 
               {panel === "history" && (
-                <div className="lc-focus-history">
-                  {sessions.length > 0 && (
-                    <div className="lc-focus-history-toolbar">
+                <SessionHistory
+                  sessions={sessions}
+                  goals={goals}
+                  change={onChangeSession}
+                  exportCard={(item) => (
+                    <details>
+                      <summary>Share card</summary>
                       <ShareFormatSelect value={format} onChange={setFormat} />
-                      {sessions.length > 5 && (
-                        <button
-                          className="lc-focus-secondary"
-                          type="button"
-                          aria-expanded={historyExpanded}
-                          onClick={() => setHistoryExpanded(!historyExpanded)}
-                        >
-                          {historyExpanded ? "Show less" : "View all"}
-                        </button>
-                      )}
-                    </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void downloadShareCard({
+                            eyebrow: "Focus session",
+                            title: "Time well spent",
+                            detail: item.category,
+                            metric: formatTimer(item.durationMs, false),
+                            artwork: selectedEnvironment[0],
+                            format,
+                          }).catch(() =>
+                            setShareNotice(
+                              "The achievement card could not be downloaded.",
+                            ),
+                          )
+                        }
+                      >
+                        Download card
+                      </button>
+                      {shareNotice && <p role="status">{shareNotice}</p>}
+                    </details>
                   )}
-                  {shareNotice && (
-                    <p className="lc-focus-audio-notice" role="status">
-                      {shareNotice}
-                    </p>
-                  )}
-                  {sessions.length === 0 ? (
-                    <p className="lc-focus-empty">
-                      Your first completed session will appear here.
-                    </p>
-                  ) : (
-                    <ul>
-                      {[...sessions]
-                        .sort((a, b) => b.completedAt - a.completedAt)
-                        .slice(0, historyExpanded ? undefined : 5)
-                        .map((item) => (
-                          <li key={item.id}>
-                            <div>
-                              <strong>{item.category}</strong>
-                              {item.intention && <p>{item.intention}</p>}
-                              <time
-                                dateTime={new Date(
-                                  item.completedAt,
-                                ).toISOString()}
-                              >
-                                {historyFormat.format(item.completedAt)}
-                              </time>
-                            </div>
-                            <div>
-                              <span>{formatTimer(item.durationMs, false)}</span>
-                              <button
-                                className="lc-focus-secondary"
-                                type="button"
-                                aria-label={`Download ${item.category} achievement card`}
-                                onClick={() =>
-                                  void Promise.resolve()
-                                    .then(() =>
-                                      downloadShareCard({
-                                        eyebrow: "FOCUS SESSION",
-                                        title: "Time well spent",
-                                        detail: item.category,
-                                        metric: formatTimer(
-                                          item.durationMs,
-                                          false,
-                                        ),
-                                        artwork: selectedEnvironment[0],
-                                        format,
-                                      }),
-                                    )
-                                    .catch(() =>
-                                      setShareNotice(
-                                        "The achievement card could not be downloaded.",
-                                      ),
-                                    )
-                                }
-                              >
-                                Share card
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                    </ul>
-                  )}
-                </div>
+                />
               )}
             </div>
           </div>

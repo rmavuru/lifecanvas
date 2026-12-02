@@ -1,3 +1,4 @@
+import { Download, Heart } from "lucide-react";
 import { useState } from "react";
 import {
   defaultWisdom,
@@ -70,25 +71,26 @@ export function DailyWisdom({
                 )}
               </figcaption>
             </figure>
-            <details className="wisdom-actions">
-              <summary>Quote actions</summary>
-              <div className="button-row">
-                <button
-                  type="button"
-                  aria-pressed={settings.favorites.includes(quote.id)}
-                  onClick={() => favorite(quote.id)}
-                >
-                  Favorite quote
-                </button>
-                <button
-                  type="button"
-                  disabled={preparing}
-                  onClick={() => void download(quote)}
-                >
-                  Download quote card
-                </button>
-              </div>
-            </details>
+            <div className="button-row wisdom-actions">
+              <button
+                type="button"
+                aria-label="Favorite quote"
+                title="Favorite quote"
+                aria-pressed={settings.favorites.includes(quote.id)}
+                onClick={() => favorite(quote.id)}
+              >
+                <Heart size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Download quote card"
+                title="Download quote card"
+                disabled={preparing}
+                onClick={() => void download(quote)}
+              >
+                <Download size={18} aria-hidden="true" />
+              </button>
+            </div>
           </>
         ) : (
           <p>Choose at least one category to see a daily quote.</p>

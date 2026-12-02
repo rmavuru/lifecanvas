@@ -23,13 +23,12 @@ test("persists daily priorities and adds milestones to the timeline", async ({
     fullPage: true,
   });
   await page.getByRole("link", { name: "Life Journey" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your story is still being written." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your story" })).toBeVisible();
   const editing = page.getByRole("button", {
-    name: "Edit chapters and milestones",
+    name: "Add moment",
   });
   await editing.click();
+  await page.getByRole("button", { name: "Milestones", exact: true }).click();
   await page.getByRole("button", { name: "Add milestone" }).click();
   await page.getByLabel("Milestone name").fill("Launch a reading club");
   await page.getByLabel("Milestone date").fill("2090-03-19");
@@ -66,19 +65,16 @@ test("completes daily priorities, sets a focus target and rolls priorities over"
   ).toBeVisible();
 });
 
-test("logs past work against a goal template and starts a linked session", async ({
+test("logs past work against a goal and starts a linked session", async ({
   page,
   browserName,
 }) => {
   await page.clock.install({ time: new Date(2026, 11, 9, 12) });
   await page.goto("/investments/");
   await page.getByRole("button", { name: "New goal" }).click();
-  await page
-    .getByLabel("Start from a template")
-    .selectOption({ label: "Read more books · 100 hr" });
-  await expect(page.getByLabel("Goal name")).toHaveValue("Read more books");
+  await page.getByLabel("Goal name").fill("Read more books");
   await page.getByLabel("Target hours").fill("2");
-  await page.getByRole("button", { name: "Save goal" }).click();
+  await page.getByRole("button", { name: "Create goal" }).click();
   await page
     .getByRole("button", { name: "Log time for Read more books" })
     .click();
@@ -112,20 +108,22 @@ test("logs past work against a goal template and starts a linked session", async
 test("marks milestones and remembers the grid color", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 7, 12) });
   await page.goto("/visualizer/?view=year");
-  await page
-    .getByRole("button", { name: "Edit chapters and milestones" })
-    .click();
+  await page.getByRole("button", { name: "Add moment" }).click();
+  await page.getByRole("button", { name: "Milestones", exact: true }).click();
   await page.getByRole("button", { name: "Add milestone" }).click();
   await page.getByLabel("Milestone name").fill("Reading club");
   await page.getByLabel("Milestone date").fill("2026-12-15");
   await page.getByRole("button", { name: "Save milestone" }).click();
+  await page.getByRole("button", { name: "Customize" }).click();
   await page.getByLabel("Grid color").selectOption("indigo");
   await page.getByLabel("Show personal milestones").check();
   await expect(page.locator(".retention-month-days [data-marked]")).toHaveCount(
     1,
   );
+  await page.getByRole("button", { name: "Export poster" }).click();
   await expect(page.getByLabel("Include milestone markers")).not.toBeChecked();
   await page.reload();
+  await page.getByRole("button", { name: "Customize" }).click();
   await expect(page.getByLabel("Grid color")).toHaveValue("indigo");
   await expect(page.getByLabel("Show personal milestones")).toBeChecked();
   await expect(page.locator(".retention-month-days [data-marked]")).toHaveCount(
@@ -140,7 +138,7 @@ test("edits an investment target and persists the new value", async ({
   await page.getByRole("button", { name: "New goal" }).click();
   await page.getByLabel("Goal name").fill("Read widely");
   await page.getByLabel("Target hours").fill("100");
-  await page.getByRole("button", { name: "Save goal" }).click();
+  await page.getByRole("button", { name: "Create goal" }).click();
   await page.getByRole("button", { name: "Edit Read widely" }).click();
   await page.getByLabel("Target hours").fill("125");
   await page.getByRole("button", { name: "Save goal" }).click();
@@ -157,10 +155,9 @@ test("downloads a planning poster and renders the grid on a dark mobile screen",
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/visualizer/");
-  await page
-    .getByRole("button", { name: "Explore calendar and posters" })
-    .click();
+  await page.getByRole("button", { name: "My lifetime" }).click();
   await page.getByLabel("Birth date").fill("1995-06-05");
+  await page.getByRole("button", { name: "Customize" }).click();
   const horizon = page.getByLabel("Planning horizon in years");
   await horizon.fill("94");
   await horizon.press("Enter");
@@ -169,6 +166,7 @@ test("downloads a planning poster and renders the grid on a dark mobile screen",
     page.getByRole("img", { name: /completed weeks/ }),
   ).toBeVisible();
 
+  await page.getByRole("button", { name: "Export poster" }).click();
   await page.getByLabel("Image format").selectOption("landscape");
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save planning poster" }).click();

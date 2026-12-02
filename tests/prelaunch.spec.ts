@@ -10,7 +10,6 @@ test("wisdom preferences, favorite, and private focus display survive reload", a
   await expect(gita).not.toBeChecked();
   await gita.check();
   await wisdom.getByLabel("Show in Focus Studio and clock mode").check();
-  await wisdom.getByText("Quote actions", { exact: true }).click();
   await wisdom.getByRole("button", { name: "Favorite quote" }).click();
   await expect(wisdom.getByText("Favorites (1)")).toBeVisible();
   const download = page.waitForEvent("download");
@@ -71,9 +70,8 @@ test("Life Journey sample stays temporary and chapters annotate selected weeks",
     page.getByRole("button", { name: "Try a sample map" }),
   ).toBeVisible();
   await page.getByLabel("Birth date").fill("1994-05-18");
-  await page
-    .getByRole("button", { name: "Edit chapters and milestones" })
-    .click();
+  await page.getByRole("button", { name: "Add moment" }).click();
+  await page.getByRole("button", { name: "Chapters", exact: true }).click();
   await page.getByRole("button", { name: "Add chapter" }).click();
   await page.getByLabel("Chapter title").fill("First home");
   await page.getByLabel("Start date").fill("1994-05-18");
@@ -85,6 +83,13 @@ test("Life Journey sample stays temporary and chapters annotate selected weeks",
     "First home",
   );
   await page.goto("/investments/");
+  await page.getByRole("button", { name: "New goal" }).click();
+  await page.getByLabel("Goal name").fill("Learn Spanish");
+  await page.getByLabel("Target hours").fill("100");
+  await page.getByRole("button", { name: "Create goal" }).click();
+  await page.getByText("Plan my routine", { exact: true }).click();
   await page.getByLabel("Minutes per session").fill("60");
-  await expect(page.getByText("60 hours", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("260 hours per year", { exact: true }),
+  ).toBeVisible();
 });

@@ -9,7 +9,7 @@ test("runs a Pomodoro break and saves a stopwatch session with a custom category
   await expect(timer).toHaveText("01:00");
 
   await page.getByRole("button", { name: "Session settings" }).click();
-  await page.getByLabel("Break minutes").fill("1");
+  await page.getByLabel("Break minutes", { exact: true }).fill("1");
   await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Start focus" }).click();
   await page.clock.fastForward(61_000);

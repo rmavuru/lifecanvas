@@ -183,16 +183,16 @@ export function LifeChapters({
   );
 }
 
-export function TimeThatMatters() {
+export function GoalRoutine({ remaining }: { remaining: number }) {
   const [minutes, setMinutes] = useState(30);
   const [days, setDays] = useState(5);
-  const [weeks, setWeeks] = useState(12);
+  const weekly = (minutes * days) / 60;
   const hours = new Intl.NumberFormat(undefined, {
     maximumFractionDigits: 1,
-  }).format((minutes * days * weeks) / 60);
+  }).format(weekly * 52);
   return (
-    <section className="retention-panel">
-      <h2>Time That Matters</h2>
+    <details>
+      <summary>Plan my routine</summary>
       <p className="retention-note">
         See how regular time for an activity can add up.
       </p>
@@ -228,26 +228,15 @@ export function TimeThatMatters() {
             }
           />
         </label>
-        <label>
-          Planning weeks{" "}
-          <input
-            type="number"
-            min="0"
-            max="520"
-            value={weeks}
-            onChange={(event) =>
-              setWeeks(
-                Math.min(520, Math.max(0, event.target.valueAsNumber || 0)),
-              )
-            }
-          />
-        </label>
       </form>
       <p>
         <output aria-live="polite">
-          <strong>{hours} hours</strong> across {weeks} weeks
+          <strong>{hours} hours per year</strong>
+          {weekly > 0 && remaining > 0
+            ? ` · about ${Math.ceil(remaining / weekly)} weeks to reach your goal`
+            : ""}
         </output>
       </p>
-    </section>
+    </details>
   );
 }

@@ -175,6 +175,19 @@ function App() {
     [update],
   );
 
+  function changeSession(id: string, replacement: FocusRecord | null) {
+    return update(
+      (current) => ({
+        ...current,
+        sessions: replacement
+          ? current.sessions.map((session) =>
+              session.id === id ? replacement : session,
+            )
+          : current.sessions.filter((session) => session.id !== id),
+      }),
+      false,
+    );
+  }
   return (
     <div
       className="app-shell"
@@ -356,6 +369,7 @@ function App() {
                 sessions={workspace.sessions}
                 goals={workspace.goals}
                 onSession={saveSession}
+                onChangeSession={changeSession}
                 onHiddenCompletion={setHiddenCompletion}
                 onImmersiveChange={setImmersive}
                 visible={page === "focus"}
@@ -378,6 +392,7 @@ function App() {
                   sessions={workspace.sessions}
                   goals={workspace.goals}
                   profile={workspace.profile}
+                  events={workspace.events}
                   onGoalsChange={(change) =>
                     update(
                       (current) => ({
@@ -405,6 +420,7 @@ function App() {
                     navigate("focus");
                   }}
                   onLogSession={saveSession}
+                  onChangeSession={changeSession}
                 />
               )}
               {page === "countdown" && (
@@ -539,7 +555,22 @@ function Settings({
         <p>Make {brand.name} your own and manage your local data.</p>
       </header>
       <section className="settings-section" aria-labelledby="appearance">
-        <h2 id="appearance">Appearance</h2>
+        <h2 id="appearance">Appearance</h2>{" "}
+        <label className="settings-label">
+          Your name
+          <input
+            maxLength={45}
+            autoComplete="given-name"
+            value={workspace.profile.name}
+            onChange={(event) => {
+              const name = event.target.value;
+              void update((current) => ({
+                ...current,
+                profile: { ...current.profile, name },
+              }));
+            }}
+          />
+        </label>
         <label className="settings-label">
           Color theme
           <select

@@ -1,5 +1,6 @@
+import { SessionHistory } from "./SessionHistory";
 import { chapterColors } from "./chapters";
-import { LifeChapters, TimeThatMatters } from "./LifeMap";
+import { LifeChapters, GoalRoutine } from "./LifeMap";
 import { DailyWisdom } from "./Wisdom";
 import { defaultWisdom } from "./wisdom";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -14,7 +15,7 @@ import {
   localDate,
   startOfWeek,
 } from "./calendar";
-import type { FocusRecord, Goal, Profile } from "./data";
+import type { CountdownEvent, FocusRecord, Goal, Profile } from "./data";
 import { ShareFormatSelect } from "./ShareFormatSelect";
 import { downloadShareCard, type ShareCard, type ShareFormat } from "./share";
 import "./retention.css";
@@ -26,12 +27,17 @@ type RetentionProps = {
   sessions: FocusRecord[];
   goals: Goal[];
   profile: Profile;
+  events: CountdownEvent[];
   onGoalsChange: (update: (current: Goal[]) => Goal[]) => Promise<boolean>;
   onProfileChange: (
     update: (current: Profile) => Profile,
     optimistic?: boolean,
   ) => Promise<boolean>;
   navigateToFocus: (goalId?: string) => void;
+  onChangeSession: (
+    id: string,
+    replacement: FocusRecord | null,
+  ) => Promise<boolean>;
   onLogSession: (session: FocusRecord) => Promise<boolean>;
 };
 
@@ -421,6 +427,7 @@ function FocusBars({
 function Dashboard({
   sessions,
   profile,
+  events,
   onProfileChange,
   navigateToFocus,
 }: RetentionProps) {
@@ -436,6 +443,10 @@ function Dashboard({
   const todayDuration = totalDuration(todaySessions);
   const totals = useMemo(() => focusByDate(sessions), [sessions]);
   const today = addDays(now, 0);
+  const upcoming = events
+    .filter((item) => Date.parse(item.date) >= now.getTime())
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+    .slice(0, 3);
   const week = startOfWeek(now);
   const weekTotal = Array.from(
     { length: ((now.getDay() + 6) % 7) + 1 },
@@ -623,8 +634,8 @@ function Dashboard({
             />
           )}
         </section>
-        <section className="retention-panel">
-          <h2>Time in perspective</h2>
+        <details className="retention-panel today-perspective">
+          <summary>Time in perspective</summary>
           <Progress
             label="Day elapsed"
             fraction={elapsedFraction(now, today, addDays(today, 1))}
@@ -637,7 +648,7 @@ function Dashboard({
             label="Year elapsed"
             fraction={elapsedFraction(now, year, anniversary(year, 1))}
           />
-        </section>
+        </details>
         <section
           className="retention-panel"
           aria-labelledby="today-priorities"
@@ -701,21 +712,22 @@ function Dashboard({
               : "No focus time recorded this week."}
           </p>
         </section>
-        <section className="retention-panel">
-          <h2>Personalize your greeting</h2>
-          <label className="retention-inline-label">
-            Your name
-            <input
-              maxLength={45}
-              value={profile.name}
-              autoComplete="given-name"
-              onChange={(event) => {
-                const name = event.target.value;
-                onProfileChange((current) => ({ ...current, name }));
-              }}
-            />
-          </label>
-        </section>
+        {upcoming.length > 0 && (
+          <section className="retention-panel">
+            <h2>Coming up</h2>
+            <ul className="retention-list">
+              {upcoming.map((item) => (
+                <li key={item.id}>
+                  <strong>{item.title}</strong>
+                  <time dateTime={item.date}>
+                    {dateFormat.format(new Date(item.date))}
+                  </time>
+                </li>
+              ))}
+            </ul>
+            <a href="/countdown/">Open Countdown Studio</a>
+          </section>
+        )}
       </div>
     </>
   );
@@ -812,80 +824,6 @@ function Consistency({
     </section>
   );
 }
-
-function SessionHistory({
-  sessions,
-  goals,
-}: Pick<RetentionProps, "sessions" | "goals">) {
-  const [showAll, setShowAll] = useState(false);
-  const ordered = useMemo(
-    () => [...sessions].sort((a, b) => b.completedAt - a.completedAt),
-    [sessions],
-  );
-  const goalTitles = useMemo(
-    () => new Map(goals.map((goal) => [goal.id, goal.title])),
-    [goals],
-  );
-  return (
-    <section className="retention-panel retention-wide">
-      <h2>Session history</h2>
-      {ordered.length === 0 ? (
-        <p className="retention-note">
-          Completed focus sessions will appear here.
-        </p>
-      ) : (
-        <ul className="retention-list">
-          {(showAll ? ordered : ordered.slice(0, 10)).map((record) => {
-            const date = new Date(record.completedAt);
-            const goal = record.goalId
-              ? goalTitles.get(record.goalId)
-              : undefined;
-            return (
-              <li key={record.id}>
-                <div>
-                  <strong>{record.intention || record.category}</strong>
-                  {(goal || record.intention || record.source === "manual") && (
-                    <span>
-                      {[
-                        record.intention && record.category,
-                        goal,
-                        record.source === "manual" && "Manual entry",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  )}
-                </div>
-                <time dateTime={date.toISOString()}>
-                  {dateFormat.format(date)}
-                </time>
-                <strong>{formatHours(record.durationMs)}</strong>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {ordered.length > 10 && (
-        <button
-          type="button"
-          className="retention-button retention-secondary"
-          onClick={() => setShowAll(!showAll)}
-        >
-          {showAll
-            ? "Show recent sessions"
-            : `Show all ${ordered.length} sessions`}
-        </button>
-      )}
-    </section>
-  );
-}
-
-const goalTemplates = [
-  { title: "Read more books", hours: "100" },
-  { title: "Learn a language", hours: "300" },
-  { title: "Move more often", hours: "150" },
-  { title: "Build professional skills", hours: "500" },
-];
 
 function ManualLog({
   goals,
@@ -1073,6 +1011,7 @@ function Investments({
   onGoalsChange,
   navigateToFocus,
   onLogSession,
+  onChangeSession,
 }: RetentionProps) {
   const now = useNow(30_000);
   const [draft, setDraft] = useState<{
@@ -1237,32 +1176,11 @@ function Investments({
           <section className="retention-panel retention-wide">
             <h2>{draft.id ? "Edit goal" : "New goal"}</h2>
             <form className="retention-form" onSubmit={save}>
-              {!draft.id && (
-                <label className="retention-template">
-                  Start from a template
-                  <select
-                    defaultValue=""
-                    onChange={(event) => {
-                      const template =
-                        goalTemplates[Number(event.target.value)];
-                      if (event.target.value && template)
-                        setDraft({ ...draft, ...template });
-                    }}
-                  >
-                    <option value="">Choose a template</option>
-                    {goalTemplates.map((template, index) => (
-                      <option value={index} key={template.title}>
-                        {template.title} · {template.hours} hr
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
               <label>
                 Goal name
                 <input
                   autoFocus
-                  placeholder="Read more books"
+                  placeholder="Learn Spanish"
                   required
                   maxLength={90}
                   value={draft.title}
@@ -1276,6 +1194,7 @@ function Investments({
                 <input
                   required
                   type="number"
+                  placeholder="300"
                   min="0.01"
                   max="100000"
                   step="any"
@@ -1296,7 +1215,7 @@ function Investments({
                   type="submit"
                   disabled={saving}
                 >
-                  {saving ? "Saving…" : "Save goal"}
+                  {saving ? "Saving…" : draft.id ? "Save goal" : "Create goal"}
                 </button>
                 <button
                   className="retention-button retention-secondary"
@@ -1374,6 +1293,13 @@ function Investments({
                       fraction={fraction}
                       detail={formatHours(total)}
                     />
+                    <p className="retention-note">
+                      {Math.round(fraction * 100)}% complete ·{" "}
+                      {formatHours(
+                        Math.max(0, goal.targetHours * 3_600_000 - total),
+                      )}{" "}
+                      remaining
+                    </p>
                     {marker && (
                       <p className="retention-marker">
                         <Sparkles size={16} aria-hidden="true" /> {marker}
@@ -1397,6 +1323,12 @@ function Investments({
                         Log time
                       </button>
                     </div>
+                    <GoalRoutine
+                      remaining={Math.max(
+                        0,
+                        goal.targetHours - total / 3_600_000,
+                      )}
+                    />
                     {total > 0 && (
                       <ShareButton
                         eyebrow="Life Investments"
@@ -1474,8 +1406,11 @@ function Investments({
             ))}
         </section>
         <Consistency sessions={sessions} now={now} />
-        <SessionHistory sessions={sessions} goals={goals} />
-        <TimeThatMatters />
+        <SessionHistory
+          sessions={sessions}
+          goals={goals}
+          change={onChangeSession}
+        />
       </div>
     </>
   );
@@ -1532,11 +1467,15 @@ function YearGrid({
   year,
   elapsed,
   markers,
+  chapters,
+  isCurrentYear,
   label,
 }: {
   year: number;
   elapsed: number;
   markers: GridMarker[];
+  chapters: NonNullable<Profile["lifeChapters"]>;
+  isCurrentYear: boolean;
   label: string;
 }) {
   const start = new Date(year, 0, 1);
@@ -1564,22 +1503,49 @@ function YearGrid({
             </div>
             <div
               className="retention-month-days"
-              role="img"
+              role="group"
               aria-label={`${monthElapsed} of ${length} days elapsed`}
             >
               {Array.from({ length: length }, (_, day) => {
                 const names = marked.get(offset + day);
+                const date = addDays(first, day);
+                const dayKey = localDate(date);
+                const matchingChapters = chapters.filter(
+                  (entry) => entry.start <= dayKey && entry.end >= dayKey,
+                );
+                const chapter = matchingChapters.reduce<
+                  (typeof matchingChapters)[number] | undefined
+                >(
+                  (latest, item) =>
+                    !latest || item.start > latest.start ? item : latest,
+                  undefined,
+                );
+                const annotation = [
+                  ...matchingChapters.map((entry) => entry.title),
+                  ...(names ?? []),
+                ];
+                const text = annotation.length
+                  ? `${dayAndMonth.format(date)} · ${annotation.join(", ")}`
+                  : undefined;
                 return (
                   <span
                     key={day}
                     data-elapsed={day < monthElapsed || undefined}
-                    data-today={offset + day === elapsed || undefined}
+                    data-today={
+                      (isCurrentYear && offset + day === elapsed) || undefined
+                    }
                     data-marked={Boolean(names) || undefined}
-                    title={
-                      names
-                        ? `${dayAndMonth.format(addDays(first, day))} · ${names.join(", ")}`
+                    data-chapter={chapter?.color}
+                    style={
+                      chapter
+                        ? {
+                            boxShadow: `inset 0 -3px ${chapterColors[chapter.color]}`,
+                          }
                         : undefined
                     }
+                    title={text}
+                    role={text ? "img" : undefined}
+                    aria-label={text}
                   />
                 );
               })}
@@ -1677,14 +1643,20 @@ function TimeGrid({
         const chapter = ranges.find(
           (range) => index >= range.first && index <= range.last,
         )?.chapter;
-        context.fillStyle = chapter
-          ? chapterColors[chapter.color]
-          : index < filled
-            ? past
-            : future;
+        context.fillStyle = index < filled ? past : future;
         context.beginPath();
         context.roundRect(x, y, pitch - 3, pitch - 3, 3);
         context.fill();
+        if (chapter) {
+          context.fillStyle = chapterColors[chapter.color];
+          context.fillRect(x + 1, y + pitch - 7, pitch - 5, 4);
+        }
+        if (index === filled && index !== selectedWeek) {
+          context.strokeStyle = color;
+          context.setLineDash([2, 2]);
+          context.strokeRect(x - 1, y - 1, pitch - 1, pitch - 1);
+          context.setLineDash([]);
+        }
         if (index === selectedWeek) {
           context.lineWidth = 2;
           context.strokeStyle = color;
@@ -1779,22 +1751,27 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
   const [sample, setSample] = useState(false);
   const now = useNow(30_000);
   const requestedView = new URLSearchParams(window.location.search).get("view");
-  const [detailed, setDetailed] = useState(
-    requestedView === "weeks" || requestedView === "year",
-  );
+  const [advanced, setAdvanced] = useState<"customize" | "export" | null>(null);
   const [editingStory, setEditingStory] = useState(false);
+  const [momentKind, setMomentKind] = useState<"chapter" | "milestone">();
   const [view, setView] = useState<"year" | "weeks">(
-    requestedView === "year" ? "year" : "weeks",
+    requestedView === "weeks" ? "weeks" : "year",
   );
   const birthDate =
     civilDate(profile.birthDate) ?? (sample ? new Date(1994, 4, 18) : null);
-  const currentYear = now.getFullYear();
+  const [selectedYear, setSelectedYear] = useState(() => now.getFullYear());
+  const currentYear = selectedYear;
   const first = new Date(currentYear, 0, 1);
   const next = new Date(currentYear + 1, 0, 1);
   const daysInYear = calendarDaysBetween(first, next);
-  const elapsedDays = calendarDaysBetween(first, now);
+  const elapsedDays = Math.max(
+    0,
+    Math.min(daysInYear, calendarDaysBetween(first, now)),
+  );
   const today = addDays(now, 0);
-  const yearsSinceBirth = birthDate ? currentYear - birthDate.getFullYear() : 0;
+  const yearsSinceBirth = birthDate
+    ? now.getFullYear() - birthDate.getFullYear()
+    : 0;
   const age = birthDate
     ? yearsSinceBirth - Number(anniversary(birthDate, yearsSinceBirth) > today)
     : null;
@@ -1811,7 +1788,7 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
   const palette = profile.visualizerPalette ?? "fern";
   const { exportColor, theme } = gridPalettes[palette];
   const markers = useMemo(() => {
-    if (!profile.showVisualizerMilestones) return [];
+    if (profile.showVisualizerMilestones === false) return [];
     const start =
       view === "year"
         ? new Date(currentYear, 0, 1)
@@ -1853,205 +1830,171 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
       </header>
       <div className="retention-grid">
         <section
-          className="retention-panel retention-wide journey-overview"
-          aria-labelledby="journey-story"
+          className="retention-panel retention-wide retention-visualizer"
+          data-palette={palette}
         >
-          <h2 id="journey-story">Your story is still being written.</h2>
-          <ol className="journey-timeline">
-            <li>
-              <span>Began</span>
-              <strong>
-                {birthDate ? birthDate.getFullYear() : "Your early years"}
-              </strong>
-            </li>
-            <li aria-current="step">
-              <span>Today</span>
-              <strong>
-                {age !== null && age >= 0 ? age + " years old" : "You are here"}
-              </strong>
-            </li>
-            <li>
-              <span>Next</span>
-              <strong>Room to grow</strong>
-            </li>
-          </ol>
-          {profile.lifeChapters?.length || profile.milestones.length ? (
-            <ul
-              className="journey-moments"
-              aria-label="Chapters and milestones"
-            >
-              {[
-                ...(profile.lifeChapters ?? []).map((chapter) => ({
-                  id: chapter.id,
-                  title: chapter.title,
-                  date: chapter.start,
-                  color: chapterColors[chapter.color],
-                })),
-                ...profile.milestones.map((milestone) => ({
-                  id: milestone.id,
-                  title: milestone.title,
-                  date: milestone.date,
-                  color: "#c5a46d",
-                })),
-              ]
-                .sort((a, b) => a.date.localeCompare(b.date))
-                .map((moment) => (
-                  <li
-                    key={moment.id}
-                    style={{ borderInlineStartColor: moment.color }}
-                  >
-                    <time dateTime={moment.date}>
-                      {dateFormat.format(civilDate(moment.date)!)}
-                    </time>
-                    <strong>{moment.title}</strong>
-                  </li>
-                ))}
-            </ul>
-          ) : (
-            <p className="retention-note">
-              Give a chapter a name or mark a moment you want to remember.
-            </p>
-          )}
-          <div className="button-row">
+          <div
+            className="retention-tabs"
+            role="group"
+            aria-label="Visualization"
+          >
             <button
               type="button"
-              aria-expanded={editingStory}
-              onClick={() => setEditingStory(!editingStory)}
+              aria-pressed={view === "year"}
+              onClick={() => setView("year")}
             >
-              Edit chapters and milestones
+              This year
             </button>
             <button
               type="button"
-              aria-expanded={detailed}
-              onClick={() => setDetailed(!detailed)}
+              aria-pressed={view === "weeks"}
+              onClick={() => setView("weeks")}
             >
-              {detailed
-                ? "Hide calendar and posters"
-                : "Explore calendar and posters"}
+              My lifetime
             </button>
           </div>
-        </section>
-        {detailed && (
-          <section
-            className="retention-panel retention-wide retention-visualizer"
-            data-palette={palette}
-          >
-            <div
-              className="retention-tabs"
-              role="group"
-              aria-label="Visualization"
-            >
-              <button
-                type="button"
-                aria-pressed={view === "year"}
-                onClick={() => setView("year")}
-              >
-                Year in days
-              </button>
-              <button
-                type="button"
-                aria-pressed={view === "weeks"}
-                onClick={() => setView("weeks")}
-              >
-                Life in weeks
-              </button>
-            </div>
-            <div className="retention-visual-layout">
-              <div className="retention-visual-main">
-                {view === "year" ? (
-                  <>
-                    <div className="retention-visual-title">
-                      <h2>{currentYear} in days</h2>
-                      <GridLegend markers={markers} />
+          <div className="retention-visual-layout">
+            <div className="retention-visual-main">
+              {view === "year" ? (
+                <>
+                  <div className="retention-visual-title">
+                    <h2>{currentYear} in days</h2>
+                    <GridLegend markers={markers} />
+                    <div className="button-row">
+                      <button
+                        type="button"
+                        aria-label="Previous year"
+                        onClick={() => setSelectedYear(currentYear - 1)}
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next year"
+                        onClick={() => setSelectedYear(currentYear + 1)}
+                      >
+                        ›
+                      </button>
                     </div>
-                    <p>
-                      {elapsedDays} of {daysInYear} days complete.{" "}
-                      {daysInYear - elapsedDays} days remain, including today.
-                      The outlined square marks today.
+                  </div>
+                  <p>
+                    {elapsedDays} of {daysInYear} days complete.{" "}
+                    {currentYear === now.getFullYear()
+                      ? "The outlined square marks today."
+                      : ""}
+                  </p>
+                  {(profile.lifeChapters?.length ?? 0) > 0 && (
+                    <p className="retention-note">
+                      Colored bars mark chapters. When chapters overlap, the
+                      latest start takes precedence.
                     </p>
-                    <YearGrid
-                      year={currentYear}
-                      elapsed={elapsedDays}
-                      markers={markers}
-                      label={`${elapsedDays} completed days out of ${daysInYear} days in ${currentYear}`}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <div className="retention-visual-title">
-                      <h2>Life in weeks</h2>
-                      {age !== null && age >= 0 && (
-                        <GridLegend markers={markers} />
-                      )}
-                    </div>
-                    {age === null || age < 0 ? (
-                      <div>
-                        <p className="retention-note">
-                          Add a birth date for a private view, or try a sample.
-                          Your horizon is a planning choice.
-                        </p>
-                        <button type="button" onClick={() => setSample(true)}>
-                          Try a sample map
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        {sample && !profile.birthDate && (
-                          <p className="retention-note">
-                            Sample map{" "}
-                            <button
-                              type="button"
-                              onClick={() => setSample(false)}
-                            >
-                              Clear sample
-                            </button>
-                          </p>
-                        )}
-                        <dl className="retention-periods">
-                          <div>
-                            <dt>Age</dt>
-                            <dd>
-                              {age} {age === 1 ? "year" : "years"}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>Weeks elapsed</dt>
-                            <dd>{elapsedWeeks.toLocaleString()}</dd>
-                          </div>
-                          <div>
-                            <dt>Planning horizon</dt>
-                            <dd>{horizonYears} years</dd>
-                          </div>
-                        </dl>
-                        {horizonEnd && today >= horizonEnd && (
-                          <p className="retention-note">
-                            You’ve reached this planning horizon. You can choose
-                            a longer one at any time.
-                          </p>
-                        )}
-                        <TimeGrid
-                          start={birthDate!}
-                          chapters={profile.lifeChapters ?? noChapters}
-                          total={totalWeeks}
-                          filled={elapsedWeeks}
-                          palette={palette}
-                          markers={markers}
-                          label={`${Math.min(elapsedWeeks, totalWeeks).toLocaleString()} completed weeks in a ${totalWeeks.toLocaleString()} week planning horizon`}
-                        />
-                        <p className="retention-note">
-                          52 weeks per row. Labels show approximate years.
-                        </p>
-                      </>
+                  )}
+                  <YearGrid
+                    year={currentYear}
+                    elapsed={elapsedDays}
+                    isCurrentYear={currentYear === now.getFullYear()}
+                    chapters={profile.lifeChapters ?? noChapters}
+                    markers={markers}
+                    label={`${elapsedDays} completed days out of ${daysInYear} days in ${currentYear}`}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="retention-visual-title">
+                    <h2>Life in weeks</h2>
+                    {age !== null && age >= 0 && (
+                      <GridLegend markers={markers} />
                     )}
-                  </>
-                )}
-                <MarkerList markers={markers} />
+                  </div>
+                  {age === null || age < 0 ? (
+                    <div>
+                      <p className="retention-note">
+                        Add a birth date for a private view, or try a sample.
+                        Your horizon is a planning choice.
+                      </p>
+                      <button type="button" onClick={() => setSample(true)}>
+                        Try a sample map
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      {sample && !profile.birthDate && (
+                        <p className="retention-note">
+                          Sample map{" "}
+                          <button
+                            type="button"
+                            onClick={() => setSample(false)}
+                          >
+                            Clear sample
+                          </button>
+                        </p>
+                      )}
+                      <dl className="retention-periods">
+                        <div>
+                          <dt>Age</dt>
+                          <dd>
+                            {age} {age === 1 ? "year" : "years"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Weeks elapsed</dt>
+                          <dd>{elapsedWeeks.toLocaleString()}</dd>
+                        </div>
+                        <div>
+                          <dt>Planning horizon</dt>
+                          <dd>{horizonYears} years</dd>
+                        </div>
+                      </dl>
+                      {horizonEnd && today >= horizonEnd && (
+                        <p className="retention-note">
+                          You’ve reached this planning horizon. You can choose a
+                          longer one at any time.
+                        </p>
+                      )}
+                      <TimeGrid
+                        start={birthDate!}
+                        chapters={profile.lifeChapters ?? noChapters}
+                        total={totalWeeks}
+                        filled={elapsedWeeks}
+                        palette={palette}
+                        markers={markers}
+                        label={`${Math.min(elapsedWeeks, totalWeeks).toLocaleString()} completed weeks in a ${totalWeeks.toLocaleString()} week planning horizon`}
+                      />
+                      <p className="retention-note">
+                        52 weeks per row. Labels show approximate years.
+                      </p>
+                    </>
+                  )}
+                </>
+              )}
+              <MarkerList markers={markers} />
+            </div>
+            <aside
+              className="retention-visual-options"
+              aria-label="Visualizer options"
+            >
+              <div className="button-row">
+                <button
+                  type="button"
+                  aria-expanded={advanced === "customize"}
+                  onClick={() =>
+                    setAdvanced(advanced === "customize" ? null : "customize")
+                  }
+                >
+                  Customize
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={advanced === "export"}
+                  onClick={() =>
+                    setAdvanced(advanced === "export" ? null : "export")
+                  }
+                >
+                  Export poster
+                </button>
               </div>
-              <aside
-                className="retention-visual-options"
-                aria-label="Visualizer options"
-              >
-                {view === "weeks" && (
+              {view === "weeks" &&
+                (!profile.birthDate || advanced === "customize") && (
                   <>
                     <p className="retention-note">
                       Set a planning horizon that gives your milestones and
@@ -2104,41 +2047,46 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                     </label>
                   </>
                 )}
-                <label>
-                  Grid color
-                  <select
-                    value={palette}
-                    onChange={(event) => {
-                      const visualizerPalette = event.target
-                        .value as GridPaletteName;
-                      onProfileChange((current) => ({
-                        ...current,
-                        visualizerPalette,
-                      }));
-                    }}
-                  >
-                    {Object.entries(gridPalettes).map(([value, { name }]) => (
-                      <option key={value} value={value}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="retention-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={profile.showVisualizerMilestones ?? false}
-                    onChange={(event) => {
-                      const showVisualizerMilestones = event.target.checked;
-                      onProfileChange((current) => ({
-                        ...current,
-                        showVisualizerMilestones,
-                      }));
-                    }}
-                  />{" "}
-                  Show personal milestones
-                </label>
-                {view === "year" ? (
+              {advanced === "customize" && (
+                <>
+                  <label>
+                    Grid color
+                    <select
+                      value={palette}
+                      onChange={(event) => {
+                        const visualizerPalette = event.target
+                          .value as GridPaletteName;
+                        onProfileChange((current) => ({
+                          ...current,
+                          visualizerPalette,
+                        }));
+                      }}
+                    >
+                      {Object.entries(gridPalettes).map(([value, { name }]) => (
+                        <option key={value} value={value}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="retention-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={profile.showVisualizerMilestones ?? true}
+                      onChange={(event) => {
+                        const showVisualizerMilestones = event.target.checked;
+                        onProfileChange((current) => ({
+                          ...current,
+                          showVisualizerMilestones,
+                        }));
+                      }}
+                    />{" "}
+                    Show personal milestones
+                  </label>
+                </>
+              )}
+              {advanced === "export" &&
+                (view === "year" ? (
                   <ShareButton
                     key="year"
                     eyebrow="Year in days"
@@ -2173,27 +2121,106 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                       }}
                     />
                   )
-                )}
-              </aside>
-            </div>
-          </section>
-        )}
+                ))}
+            </aside>
+          </div>
+        </section>
+        <section
+          className="retention-panel retention-wide journey-overview"
+          aria-labelledby="journey-story"
+        >
+          <h2 id="journey-story">Your story</h2>
+          {profile.lifeChapters?.length || profile.milestones.length ? (
+            <ul
+              className="journey-moments"
+              aria-label="Chapters and milestones"
+            >
+              {[
+                ...(profile.lifeChapters ?? []).map((chapter) => ({
+                  id: chapter.id,
+                  title: chapter.title,
+                  date: chapter.start,
+                  color: chapterColors[chapter.color],
+                  end: chapter.end,
+                })),
+                ...profile.milestones.map((milestone) => ({
+                  id: milestone.id,
+                  title: milestone.title,
+                  date: milestone.date,
+                  color: "#c5a46d",
+                  end: undefined,
+                })),
+              ]
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .map((moment) => (
+                  <li
+                    key={moment.id}
+                    style={{ borderInlineStartColor: moment.color }}
+                  >
+                    <time dateTime={moment.date}>
+                      {dateFormat.format(civilDate(moment.date)!)}
+                      {moment.end &&
+                        ` – ${dateFormat.format(civilDate(moment.end)!)}`}
+                    </time>
+                    <strong>{moment.title}</strong>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="retention-note">
+              Give a chapter a name or mark a moment you want to remember.
+            </p>
+          )}
+          <div className="button-row">
+            <button
+              type="button"
+              aria-expanded={editingStory}
+              onClick={() => setEditingStory(!editingStory)}
+            >
+              Add moment
+            </button>
+          </div>
+        </section>
         {editingStory && (
           <>
-            <LifeChapters
-              chapters={profile.lifeChapters ?? noChapters}
-              change={onProfileChange}
-            />
-            <Milestones
-              items={profile.milestones}
-              onChange={(update) =>
-                onProfileChange((current) => ({
-                  ...current,
-                  milestones: update(current.milestones),
-                }))
-              }
-              today={today}
-            />
+            <div
+              className="retention-wide button-row"
+              role="group"
+              aria-label="Moment type"
+            >
+              <button
+                type="button"
+                aria-pressed={momentKind === "chapter"}
+                onClick={() => setMomentKind("chapter")}
+              >
+                Chapters
+              </button>
+              <button
+                type="button"
+                aria-pressed={momentKind === "milestone"}
+                onClick={() => setMomentKind("milestone")}
+              >
+                Milestones
+              </button>
+            </div>
+            {momentKind === "chapter" && (
+              <LifeChapters
+                chapters={profile.lifeChapters ?? noChapters}
+                change={onProfileChange}
+              />
+            )}
+            {momentKind === "milestone" && (
+              <Milestones
+                items={profile.milestones}
+                onChange={(update) =>
+                  onProfileChange((current) => ({
+                    ...current,
+                    milestones: update(current.milestones),
+                  }))
+                }
+                today={today}
+              />
+            )}
           </>
         )}
       </div>

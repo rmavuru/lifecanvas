@@ -54,6 +54,7 @@ export async function copyShareLink(url: string): Promise<void> {
 export const shareFormats = {
   square: { label: "Square (1:1)", width: 1080, height: 1080 },
   portrait: { label: "Portrait (4:5)", width: 1080, height: 1350 },
+  story: { label: "Story (9:16)", width: 1080, height: 1920 },
   landscape: { label: "Landscape (16:9)", width: 1200, height: 675 },
 } as const;
 
