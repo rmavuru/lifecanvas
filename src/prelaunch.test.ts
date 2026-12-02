@@ -89,7 +89,7 @@ describe("metronome", () => {
         volume: 120,
         tone: "invalid",
       }),
-    ).toEqual({ enabled: true, bpm: 60, volume: 100, tone: "soft" });
+    ).toEqual({ enabled: true, bpm: 60, volume: 100, tone: "wood" });
   });
 
   it("separates ticks by the requested audio sample interval with headroom", () => {

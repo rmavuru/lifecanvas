@@ -269,10 +269,15 @@ export class AmbientMixer {
       const gain = context.createGain();
       source.buffer = context.createBuffer(
         1,
-        samples.length,
+        samples.length * 2,
         context.sampleRate,
       );
       source.buffer.copyToChannel(samples, 0);
+      source.buffer.copyToChannel(
+        metronomeBeat(context.sampleRate, settings.bpm, settings.tone, true),
+        0,
+        samples.length,
+      );
       source.loop = true;
       gain.gain.value = 0;
       source.connect(gain);

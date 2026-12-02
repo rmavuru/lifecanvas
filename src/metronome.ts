@@ -1,8 +1,9 @@
 export const metronomeTones = [
-  ["soft", "Soft tick"],
-  ["wood", "Wooden click"],
-  ["clock", "Mechanical clock"],
-  ["digital", "Digital pulse"],
+  ["soft", "Soft Pulse"],
+  ["wood", "Wooden Pendulum"],
+  ["clock", "Antique Clock"],
+  ["mechanical", "Mechanical Metronome"],
+  ["digital", "Digital Metronome"],
 ] as const;
 
 export type MetronomeTone = (typeof metronomeTones)[number][0];
@@ -16,8 +17,8 @@ export type MetronomeSettings = {
 export const defaultMetronome: MetronomeSettings = {
   enabled: false,
   bpm: 60,
-  volume: 40,
-  tone: "soft",
+  volume: 26,
+  tone: "wood",
 };
 
 export function normalizeMetronome(input: unknown): MetronomeSettings {
@@ -35,8 +36,10 @@ export function normalizeMetronome(input: unknown): MetronomeSettings {
     volume:
       typeof value.volume === "number" && Number.isFinite(value.volume)
         ? Math.min(100, Math.max(0, value.volume))
-        : 40,
-    tone: metronomeTones.find(([key]) => key === value.tone)?.[0] ?? "soft",
+        : defaultMetronome.volume,
+    tone:
+      metronomeTones.find(([key]) => key === value.tone)?.[0] ??
+      defaultMetronome.tone,
   };
 }
 
@@ -44,12 +47,14 @@ export function metronomeBeat(
   sampleRate: number,
   bpm: number,
   tone: MetronomeTone,
+  alternate = false,
 ) {
   const samples = new Float32Array(Math.round((60 / bpm) * sampleRate));
   const [pitch, overtone, duration] = {
     soft: [620, 910, 0.047],
-    wood: [480, 1150, 0.043],
-    clock: [1080, 1510, 0.032],
+    wood: alternate ? [390, 920, 0.073] : [510, 1190, 0.062],
+    clock: alternate ? [630, 1430, 0.056] : [840, 1610, 0.048],
+    mechanical: [590, 1880, 0.068],
     digital: [760, 1520, 0.061],
   }[tone];
   const audible = Math.round(duration * sampleRate);
@@ -57,10 +62,17 @@ export function metronomeBeat(
     const time = index / sampleRate;
     const envelope =
       Math.sin((Math.PI * index) / audible) ** 2 * Math.exp(-time * 38);
+    const resonance =
+      tone === "wood" || tone === "clock" || tone === "mechanical"
+        ? 0.035 *
+          Math.sin(2 * Math.PI * overtone * 2.39 * time) *
+          Math.exp(-time * 110)
+        : 0;
     samples[index] =
       envelope *
       (0.17 * Math.sin(2 * Math.PI * pitch * time) +
-        0.04 * Math.sin(2 * Math.PI * overtone * time));
+        0.04 * Math.sin(2 * Math.PI * overtone * time) +
+        resonance);
   }
   return samples;
 }

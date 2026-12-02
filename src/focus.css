@@ -949,3 +949,117 @@
 .lc-focus-live[hidden] {
   display: none;
 }
+
+.lc-focus-scene {
+  --scene-panel: #11271f;
+  --scene-accent: #d5e5c3;
+  --scene-paper: #f0f4e8;
+  --timer-size: 15vw;
+}
+
+.lc-focus-scene[data-scene="rainy-cafe"] {
+  --scene-panel: #2e1e16;
+  --scene-accent: #efc596;
+  --scene-paper: #fff1df;
+}
+.lc-focus-scene[data-scene="ocean-escape"] {
+  --scene-panel: #102e3e;
+  --scene-accent: #a2e7e0;
+  --scene-paper: #e5f8f6;
+}
+.lc-focus-scene[data-scene="zen-garden"] {
+  --scene-panel: #292d19;
+  --scene-accent: #dce4aa;
+  --scene-paper: #f5f2de;
+}
+.lc-focus-scene[data-scene="winter-cabin"] {
+  --scene-panel: #34261e;
+  --scene-accent: #f1c181;
+  --scene-paper: #fff5e7;
+}
+.lc-focus-scene[data-scene="grand-library"] {
+  --scene-panel: #3b211f;
+  --scene-accent: #ecca91;
+  --scene-paper: #fcf1d8;
+}
+.lc-focus-scene[data-scene="tokyo-nights"] {
+  --scene-panel: #201e3b;
+  --scene-accent: #d7c9ff;
+  --scene-paper: #f3ebff;
+}
+.lc-focus-scene[data-scene="alpine-retreat"] {
+  --scene-panel: #1d3040;
+  --scene-accent: #bcdfef;
+  --scene-paper: #eff8fb;
+}
+
+.lc-focus button.lc-focus-scene-name,
+.lc-focus-icons button,
+.lc-focus-modes,
+.lc-focus-reset,
+.lc-focus-dock,
+.lc-focus-reveal,
+.lc-focus-completion {
+  background: color-mix(in srgb, var(--scene-panel) 91%, transparent);
+}
+
+.lc-focus button.lc-focus-scene-name svg {
+  color: var(--scene-accent);
+}
+
+.lc-focus .lc-focus-modes button[aria-pressed="true"],
+.lc-focus button.lc-focus-start {
+  background: var(--scene-paper);
+  border-color: var(--scene-paper);
+  color: var(--scene-panel);
+}
+
+.lc-focus button.lc-focus-start:hover {
+  background: var(--scene-accent);
+}
+
+.lc-focus-scene[data-presentation="minimal"] {
+  --timer-size: 21vw;
+}
+.lc-focus-scene[data-presentation="fullscreen"] {
+  --timer-size: 29vw;
+}
+.lc-focus-scene[data-timer-size="Compact"] {
+  --timer-size: 14vw;
+}
+.lc-focus-scene[data-timer-size="Large"] {
+  --timer-size: 21vw;
+}
+.lc-focus-scene[data-timer-size="Immersive"] {
+  --timer-size: 29vw;
+}
+.lc-focus-scene[data-timer-size="Maximum"] {
+  --timer-size: 34vw;
+}
+
+.lc-focus-scene[data-timer-font] .lc-focus-timer {
+  font-size: min(var(--timer-size), 38svh);
+  white-space: nowrap;
+}
+
+.lc-focus-scene[data-timer-font] .lc-focus-timer[data-long="true"] {
+  font-size: min(calc(var(--timer-size) * 0.64), 38svh);
+}
+
+.lc-focus-scene[data-timer-font] .lc-focus-timer[aria-label="Local time"] {
+  font-size: min(calc(var(--timer-size) * 0.53), 30svh);
+}
+
+.lc-focus-scene:has(.lc-focus-completion) .lc-focus-timer {
+  font-size: min(var(--timer-size), 23svh);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .lc-focus-scene[data-timer-font] .lc-focus-timer {
+    max-height: 40svh;
+  }
+
+  .lc-focus-scene:has(.lc-focus-completion) .lc-focus-timer {
+    display: none;
+  }
+}

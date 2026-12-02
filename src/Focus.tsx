@@ -98,6 +98,14 @@ const timerFonts = [
   ["mono", "Monospace"],
 ] as const;
 
+const timerSizes = [
+  "Adaptive",
+  "Compact",
+  "Large",
+  "Immersive",
+  "Maximum",
+] as const;
+
 const presets = [
   ["deep-work", "Deep work", 50],
   ["study", "Study", 25],
@@ -146,6 +154,7 @@ type Preferences = {
   pendingSessions: FocusRecord[];
   favorites: Environment[0][];
   timerFont: (typeof timerFonts)[number][0];
+  timerSize: (typeof timerSizes)[number];
   motion: boolean;
   autoHide: boolean;
   chimeVolume: number;
@@ -169,6 +178,7 @@ function defaultPreferences(): Preferences {
     pendingSessions: [],
     favorites: [],
     timerFont: "editorial",
+    timerSize: "Adaptive",
     motion: false,
     autoHide: false,
     chimeVolume: 45,
@@ -191,6 +201,8 @@ function storagePreferences(): Preferences {
       dim: Number.isFinite(value.dim)
         ? Math.min(65, Math.max(0, value.dim))
         : defaults.dim,
+      timerSize:
+        timerSizes.find((size) => size === value.timerSize) ?? "Adaptive",
       metronome: normalizeMetronome(value.metronome),
       chimeVolume: Number.isFinite(value.chimeVolume)
         ? Math.min(100, Math.max(0, value.chimeVolume))
@@ -324,7 +336,8 @@ export function Focus({
   const locked = active || timer.status === "paused";
 
   const immersive = minimal || fullscreenFallback;
-  const controlsHidden = minimal || (quiet && active && preferences.autoHide);
+  const autoHide = full || fullscreenFallback || preferences.autoHide;
+  const controlsHidden = minimal || (quiet && active && autoHide);
   const hasSound =
     Object.values(preferences.levels).some(Boolean) ||
     (preferences.metronome.enabled && preferences.metronome.volume > 0);
@@ -399,7 +412,7 @@ export function Focus({
   const armAutoHide = useCallback(() => {
     window.clearTimeout(quietTimeout.current);
     setQuiet(false);
-    if (active && preferences.autoHide && !panel && !minimal) {
+    if (active && autoHide && !panel && !minimal) {
       quietTimeout.current = window.setTimeout(() => {
         if (
           !studio.current?.querySelector(
@@ -410,7 +423,7 @@ export function Focus({
         }
       }, 5000);
     }
-  }, [active, preferences.autoHide, panel, minimal]);
+  }, [active, autoHide, panel, minimal]);
 
   useEffect(() => {
     armAutoHide();
@@ -864,9 +877,17 @@ export function Focus({
         tabIndex={0}
         data-scene={selectedEnvironment[0]}
         data-timer-font={preferences.timerFont}
+        data-timer-size={preferences.timerSize}
+        data-presentation={
+          full || fullscreenFallback
+            ? "fullscreen"
+            : minimal
+              ? "minimal"
+              : "workspace"
+        }
         onKeyDown={handleSceneKey}
         onPointerMove={(event) => {
-          if (event.pointerType === "mouse" && active && preferences.autoHide)
+          if (event.pointerType === "mouse" && active && autoHide)
             armAutoHide();
         }}
         onFocus={(event) => {
@@ -1627,6 +1648,22 @@ export function Focus({
                           <option key={key} value={key}>
                             {name}
                           </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Timer size
+                      <select
+                        value={preferences.timerSize}
+                        onChange={(event) =>
+                          update({
+                            timerSize: event.target
+                              .value as Preferences["timerSize"],
+                          })
+                        }
+                      >
+                        {timerSizes.map((size) => (
+                          <option key={size}>{size}</option>
                         ))}
                       </select>
                     </label>

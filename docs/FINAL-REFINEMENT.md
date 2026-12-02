@@ -15,3 +15,7 @@ Completion now presents duration and next actions. Session start and resume acti
 - D. Life Journey hierarchy and feature ownership.
 - E. Brand research, logo studies and migration checklist.
 - F. Full verification, review artifacts, and owner-only preview.
+
+## B. Focus Studio checkpoint
+
+Added configurable timer scale, fullscreen inactivity handling and eight curated scene palettes. Moved the metronome to a two-beat loop, with alternating resonances in Wooden Pendulum and Antique Clock. All five timbres are original procedural audio. Build, lint and 29 unit tests passed at this milestone. Visual width measurement and owner listening approval remain.
