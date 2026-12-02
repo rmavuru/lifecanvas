@@ -39,6 +39,10 @@ export function BirthDateField({
     }
     setSaving(true);
     if (!(await onSave(date))) setError("The birth date could not be saved.");
+    else {
+      const [savedYear, savedMonth, savedDay] = date.split("-");
+      setParts([savedMonth ?? "", savedDay ?? "", savedYear]);
+    }
     setSaving(false);
   }
 

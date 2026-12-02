@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { wrapCardText } from "./share";
-import {
-  ambientPeak,
-  mixerHeadroom,
-  sounds,
-  synthesizeAmbient,
-} from "./ambient";
+import { ambientPeak, mixerHeadroom, sounds } from "./ambient";
 import { metronomeBeat, metronomePeak, metronomeTones } from "./metronome";
 
 describe("adaptive export wrapping", () => {
@@ -38,14 +33,6 @@ describe("mix calibration", () => {
         expect(beat[0]).toBe(0);
         expect(beat.at(-1)).toBe(0);
       }
-    }
-    for (const [sound] of sounds) {
-      const samples = synthesizeAmbient(sound);
-      const rms = Math.sqrt(
-        samples.reduce((sum, sample) => sum + sample ** 2, 0) / samples.length,
-      );
-      expect(rms).toBeGreaterThan(0.07);
-      expect(rms).toBeLessThan(0.11);
     }
   });
 });

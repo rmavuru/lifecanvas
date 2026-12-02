@@ -396,6 +396,7 @@ export function Focus({
 
   useEffect(() => {
     if (visible) return;
+    stopTonePreview();
     dialog.current?.close();
     panelTrigger.current = null;
     setPanel(null);
@@ -405,7 +406,7 @@ export function Focus({
     if (document.fullscreenElement === studio.current) {
       void document.exitFullscreen().catch(() => undefined);
     }
-  }, [visible]);
+  }, [visible, stopTonePreview]);
 
   useEffect(() => {
     if (!visible && !active && mixer.current) stopSound();
@@ -690,7 +691,7 @@ export function Focus({
       category,
       ...(timer.mode === "pomodoro"
         ? { work }
-        : preferences.guidedGoalId
+        : preferences.guidedGoalId !== undefined
           ? {}
           : { countdown: work }),
       timer: newTimer(
@@ -724,7 +725,9 @@ export function Focus({
           : field === (isLongBreak ? "longRest" : "rest")
         : timer.mode === "timer" && field === "countdown";
     update({
-      ...(!(field === "countdown" && preferences.guidedGoalId) && {
+      ...(!(
+        field === "countdown" && preferences.guidedGoalId !== undefined
+      ) && {
         [field]: minutes,
       }),
       ...(rebuild && { timer: newTimer(timer.mode, timer.phase, minutes) }),

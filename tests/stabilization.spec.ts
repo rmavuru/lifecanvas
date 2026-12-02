@@ -23,14 +23,13 @@ test("goal routines persist separately and load a ready countdown with actual ti
   await page.getByRole("button", { name: "Replace workspace" }).click();
   await expect(page.getByText("Workspace restored.")).toBeVisible();
   await page.goto("/investments/");
-  const launch = page
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("heading", { name: "Launch", exact: true }),
-    });
+  const launch = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: "Launch", exact: true }),
+  });
   await launch.getByText("Plan my routine", { exact: true }).click();
   await launch.getByRole("button", { name: "Save routine" }).click();
   await expect(launch.getByText("Routine saved.")).toBeVisible();
+  await expect(launch.getByText(/2.5 hours per week.*2 weeks/)).toBeVisible();
   await page.reload();
   await page
     .getByRole("button", { name: "Start 30-minute focus for Launch" })
@@ -134,4 +133,59 @@ test("Time in perspective fills the card across widths and themes", async ({
         expect(Math.abs(width - measurements.inner)).toBeLessThan(1.5);
     }
   }
+});
+
+test("downloads the complete reported Daily Wisdom quote and attribution", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const drawn: string[] = [];
+    Object.defineProperty(window, "exportedCardText", { value: drawn });
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (
+      text,
+      x,
+      y,
+      maxWidth,
+    ) {
+      drawn.push(text);
+      if (maxWidth === undefined) fillText.call(this, text, x, y);
+      else fillText.call(this, text, x, y, maxWidth);
+    };
+  });
+  await page.clock.install({ time: new Date(2020, 0, 2, 12) });
+  await page.goto("/settings/");
+  const workspace = {
+    ...emptyWorkspace,
+    profile: {
+      ...emptyWorkspace.profile,
+      wisdom: {
+        enabled: true,
+        inFocus: false,
+        categories: ["life"],
+        favorites: [],
+      },
+    },
+  };
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "workspace.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ version: 1, workspace })),
+  });
+  await page.getByRole("button", { name: "Replace workspace" }).click();
+  await expect(page.getByText("Workspace restored.")).toBeVisible();
+  await page.goto("/today/");
+  const quote = "Let something ordinary be enough to make today memorable.";
+  await expect(page.getByText(quote, { exact: true })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download quote card" }).click();
+  expect((await download).suggestedFilename()).toBe("lifecanvas-card.png");
+  const text = await page.evaluate(() =>
+    (window as Window & { exportedCardText?: string[] }).exportedCardText?.join(
+      " ",
+    ),
+  );
+  expect(text?.replace(/\s+/g, " ")).toContain(quote);
+  expect(text).toContain("Original LifeCanvas reflection");
+  expect(text).not.toContain("…");
 });
