@@ -27,3 +27,7 @@
 ## Theme consistency follow-up
 
 Application commit `50b361d` applies workspace tokens to controls over photography and to activity visualizations. Today and goal cards received small hierarchy and spacing changes. Build, 29 unit and integration tests, four SEO tests, 30 Chromium journeys and 48 Axe scans passed. A real 30-second run recorded one session and closed audio after scheduling the 2.67-second completion alert. Fresh Firefox and WebKit results remain open. See [progress](PROGRESS.md).
+
+## Functional stabilization
+
+Tested application commit `f859ead`. Goal routines, off-route audio and completion, birth-date entry, metronome level, full-width date progress and complete image export text are covered in [Functional stabilization](STABILIZATION.md). Build, formatting, lint, 34 Vitest tests, four SEO tests and 34 local Chromium journeys passed. GitHub Actions passed quality and all three browser engines. Physical-device listening and sleep behavior remain open.
