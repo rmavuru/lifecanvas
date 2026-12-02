@@ -23,3 +23,12 @@ The old timer duration inputs lived in Session settings and accepted whole minut
 - Regression fixtures exercise the owner's 91-day Work chapter, December 1 milestone, a leap-year boundary, overlapping chapters, and stored histories of 100, 1,000 and 10,000 records. Fixtures are isolated from real profiles.
 - Current limitations include physical mobile sleep and audio interruption behavior, subjective sound quality, native 4K scene assets, and screen reader walkthroughs. Existing native 1672 × 941 scenes and responsive variants were retained. System restrictions can delay or suppress sound and notifications.
 - Keep public launch, name migration, additional spending and PR merge subject to owner approval. See the checkpoint for exact final test results and preview delivery.
+
+## Final run and release evidence
+
+- The exact-build 20-minute Chromium run ended after 1,200.280 seconds from the Start action timestamp. It displayed 20:00 complete, recorded one session, scheduled four notes across 2.67 seconds, and closed the audio context.
+- A separate preview capture at 20% peak was −24.9 dBFS, compared with −17.7 dBFS at the default setting. The measured audio graph is independent of the user's hardware volume.
+- In three matching cold, throttled mobile runs, LCP was 2.46 s before and 2.55 s after. Transfer was about 227 KiB before and 230 KiB after. CLS was 0.021 on both and no off-origin requests were recorded. Main bundle size rose from 92.96 to 95.26 kB gzip.
+- The 10,000-record fixture serialized to 993,057 bytes and rendered five recent records in about 1.0–2.3 s in two local captures. Date and goal filters worked. An edited linked session moved goal progress from 25% to 50%, and deleting it restored 0%. Real storage quotas and device performance vary.
+- Fullscreen glyph bounds stayed inside the viewport on 390, 768, 1440, 1920 and 2560 px layouts. A three-hour display also fit on 844 × 390. The short default digits filled about 72–73% at the five primary widths.
+- Firefox and WebKit remain a release verification gate. Their browser downloads were blocked in this environment and the updated commits had no GitHub Actions checks. Prior-baseline results do not cover this build.
