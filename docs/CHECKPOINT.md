@@ -23,3 +23,7 @@
 - Verify the owner-only preview has finished publishing before opening the updated build.
 - Before public launch, complete physical-device sleep and audio interruption tests, screen reader walkthroughs, listening, final cross-engine verification, approved-origin smoke tests and artwork sign-off.
 - Public launch, PR merge, permanent migration and spending require owner approval.
+
+## Theme consistency follow-up
+
+Application commit `50b361d` applies workspace tokens to controls over photography and to activity visualizations. Today and goal cards received small hierarchy and spacing changes. Build, 29 unit and integration tests, four SEO tests, 30 Chromium journeys and 48 Axe scans passed. A real 30-second run recorded one session and closed audio after scheduling the 2.67-second completion alert. Fresh Firefox and WebKit results remain open. See [progress](PROGRESS.md).

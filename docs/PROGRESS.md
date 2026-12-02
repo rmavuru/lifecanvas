@@ -49,3 +49,11 @@
 ## Final prelaunch refinements
 
 Added local Daily Wisdom, an opt-in Web Audio metronome, individually generated responsive scene replacements, and Life Map. Further product features are frozen in favor of release preparation. See [the review and post-launch backlog](PRELAUNCH.md).
+
+## Theme consistency and micro-polish
+
+- Applied the centralized workspace colors to Focus Studio and Countdown Studio controls over photography. The dimming stays neutral and the original image assets stay intact. Life Investments progress, activity and consistency now share the workspace accent. Life Journey defaults to the workspace theme when no grid palette is saved and preserves explicitly chosen palettes and chapter colors.
+- Renamed Today’s action to Start focusing, tightened Daily Wisdom spacing and used native disclosures with matching chevrons. Life Investments puts invested time above target, completion and remaining time.
+- Formatting, lint, production build, 29 unit and integration tests, four SEO tests and 30 Chromium browser scenarios passed on application commit `50b361d`. Automated Chromium checks covered all six themes on six routes, theme persistence, immersive modes and the version 1 backup round trip. Axe reported zero A/AA violations in 48 desktop and mobile scans.
+- The real 30-second Chromium countdown reached completion after 30.384 seconds from the automation’s Start timestamp, recorded one session, scheduled four notes spanning 2.67 seconds and closed the audio context.
+- No GitHub Actions check appeared for the application commit. Firefox and WebKit browser downloads returned HTTP 403 and local launch attempts confirmed the binaries were absent. The latest recorded successful GitHub Actions run applies to the earlier baseline.
