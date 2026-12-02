@@ -31,3 +31,7 @@ Application commit `50b361d` applies workspace tokens to controls over photograp
 ## Functional stabilization
 
 Tested application commit `f859ead`. Goal routines, off-route audio and completion, birth-date entry, metronome level, full-width date progress and complete image export text are covered in [Functional stabilization](STABILIZATION.md). Build, formatting, lint, 34 Vitest tests, four SEO tests and 34 local Chromium journeys passed. GitHub Actions passed quality and all three browser engines. Physical-device listening and sleep behavior remain open.
+
+## Pre-launch acceptance
+
+The release candidate is `daaa0bf` on `feature/lifecanvas-mvp`. The [acceptance report](PRELAUNCH-ACCEPTANCE.md) records the Pomodoro lifecycle, goal and timer refinements, date entry and Life Journey exports. Physical-device and listening checks remain open.

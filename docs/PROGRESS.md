@@ -57,3 +57,7 @@ Added local Daily Wisdom, an opt-in Web Audio metronome, individually generated 
 - Formatting, lint, production build, 29 unit and integration tests, four SEO tests and 30 Chromium browser scenarios passed on application commit `50b361d`. Automated Chromium checks covered all six themes on six routes, theme persistence, immersive modes and the version 1 backup round trip. Axe reported zero A/AA violations in 48 desktop and mobile scans.
 - The real 30-second Chromium countdown reached completion after 30.384 seconds from the automation’s Start timestamp, recorded one session, scheduled four notes spanning 2.67 seconds and closed the audio context.
 - No GitHub Actions check appeared for the application commit. Firefox and WebKit browser downloads returned HTTP 403 and local launch attempts confirmed the binaries were absent. The latest recorded successful GitHub Actions run applies to the earlier baseline.
+
+### Pre-launch acceptance
+
+Implemented Pomodoro cycles on the existing timestamp engine and refined goal routines, session completion, date entry and story posters. See the [acceptance report](PRELAUNCH-ACCEPTANCE.md) for commands, evidence and release checks.
