@@ -66,7 +66,9 @@ export function BirthDateField({
                 inputMode="numeric"
                 value={parts[i]}
                 onPaste={(event) => {
-                  const date = pastedCivilDate(event.clipboardData.getData("text"));
+                  const date = pastedCivilDate(
+                    event.clipboardData.getData("text"),
+                  );
                   if (!date) return;
                   const [year, month, day] = date.split("-");
                   event.preventDefault();

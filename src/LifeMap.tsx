@@ -113,7 +113,11 @@ export function LifeChapters({
               type="date"
               required
               value={editing.start}
-              onPaste={(event) => pasteLocalDate(event, (value) => setEditing({ ...editing, start: value }))}
+              onPaste={(event) =>
+                pasteLocalDate(event, (value) =>
+                  setEditing({ ...editing, start: value }),
+                )
+              }
               onChange={(event) =>
                 setEditing({ ...editing, start: event.target.value })
               }
@@ -126,7 +130,11 @@ export function LifeChapters({
               required
               min={editing.start || undefined}
               value={editing.end}
-              onPaste={(event) => pasteLocalDate(event, (value) => setEditing({ ...editing, end: value }))}
+              onPaste={(event) =>
+                pasteLocalDate(event, (value) =>
+                  setEditing({ ...editing, end: value }),
+                )
+              }
               onChange={(event) =>
                 setEditing({ ...editing, end: event.target.value })
               }

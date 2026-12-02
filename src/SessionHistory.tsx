@@ -80,7 +80,12 @@ export function SessionHistory({
             From
             <input
               type="date"
-              onPaste={(event) => pasteLocalDate(event, (value) => { setFrom(value); setPage(0); })}
+              onPaste={(event) =>
+                pasteLocalDate(event, (value) => {
+                  setFrom(value);
+                  setPage(0);
+                })
+              }
               value={from}
               onChange={(event) => {
                 setFrom(event.target.value);
@@ -92,7 +97,12 @@ export function SessionHistory({
             Through
             <input
               type="date"
-              onPaste={(event) => pasteLocalDate(event, (value) => { setThrough(value); setPage(0); })}
+              onPaste={(event) =>
+                pasteLocalDate(event, (value) => {
+                  setThrough(value);
+                  setPage(0);
+                })
+              }
               value={through}
               onChange={(event) => {
                 setThrough(event.target.value);

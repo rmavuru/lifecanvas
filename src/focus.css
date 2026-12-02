@@ -1111,3 +1111,7 @@
   inset-block-start: max(14px, env(safe-area-inset-top));
   inset-inline-end: max(14px, env(safe-area-inset-right));
 }
+
+.lc-focus-actions[data-quiet] .lc-focus-reset {
+  visibility: hidden;
+}

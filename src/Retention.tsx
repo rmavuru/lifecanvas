@@ -372,7 +372,11 @@ function Milestones({
               min="1900-01-01"
               max="9999-12-31"
               value={draft.date}
-              onPaste={(event) => pasteLocalDate(event, (value) => setDraft({ ...draft, date: value }))}
+              onPaste={(event) =>
+                pasteLocalDate(event, (value) =>
+                  setDraft({ ...draft, date: value }),
+                )
+              }
               onChange={(event) =>
                 setDraft({ ...draft, date: event.target.value })
               }
@@ -1011,7 +1015,11 @@ function ManualLog({
             min="1970-01-01"
             max={today}
             value={draft.date}
-              onPaste={(event) => pasteLocalDate(event, (value) => setDraft({ ...draft, date: value }))}
+            onPaste={(event) =>
+              pasteLocalDate(event, (value) =>
+                setDraft({ ...draft, date: value }),
+              )
+            }
             onChange={(event) =>
               setDraft({ ...draft, date: event.target.value })
             }

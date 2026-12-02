@@ -1451,7 +1451,10 @@ export function Focus({
           {timer.mode !== "clock" &&
             (timer.status !== "complete" ||
               dismissedCompletion === timer.id) && (
-              <div className="lc-focus-actions">
+              <div
+                className="lc-focus-actions"
+                data-quiet={(controlsHidden && active) || undefined}
+              >
                 <button
                   className="lc-focus-start"
                   type="button"
@@ -1464,7 +1467,7 @@ export function Focus({
                   )}{" "}
                   {primaryLabel}
                 </button>
-                {started && (!controlsHidden || !active) && (
+                {started && (
                   <button
                     type="button"
                     className="lc-focus-reset"
@@ -1499,18 +1502,16 @@ export function Focus({
                     <RotateCcw size={17} aria-hidden="true" />
                   </button>
                 )}
-                {cycleActive &&
-                  timer.phase === "break" &&
-                  (!controlsHidden || !active) && (
-                    <button
-                      type="button"
-                      className="lc-focus-reset lc-focus-save"
-                      onClick={() => finishEarly()}
-                    >
-                      Skip break
-                    </button>
-                  )}
-                {cycleActive && (!controlsHidden || !active) && (
+                {cycleActive && timer.phase === "break" && (
+                  <button
+                    type="button"
+                    className="lc-focus-reset lc-focus-save"
+                    onClick={() => finishEarly()}
+                  >
+                    Skip break
+                  </button>
+                )}
+                {cycleActive && (
                   <button
                     type="button"
                     className="lc-focus-reset lc-focus-save"
@@ -1521,7 +1522,6 @@ export function Focus({
                 )}
                 {timer.mode !== "stopwatch" &&
                   timer.phase === "work" &&
-                  (!controlsHidden || !active) &&
                   (active || timer.status === "paused") &&
                   elapsedMs >= 1000 && (
                     <button
@@ -1532,18 +1532,15 @@ export function Focus({
                       End session
                     </button>
                   )}
-                {timer.mode === "stopwatch" &&
-                  locked &&
-                  (!controlsHidden || !active) &&
-                  elapsedMs >= 1000 && (
-                    <button
-                      type="button"
-                      className="lc-focus-reset lc-focus-save"
-                      onClick={() => finishEarly()}
-                    >
-                      Save
-                    </button>
-                  )}
+                {timer.mode === "stopwatch" && locked && elapsedMs >= 1000 && (
+                  <button
+                    type="button"
+                    className="lc-focus-reset lc-focus-save"
+                    onClick={() => finishEarly()}
+                  >
+                    Save
+                  </button>
+                )}
               </div>
             )}
           {showReadyDisplayControls && displayControls}
