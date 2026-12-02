@@ -70,6 +70,19 @@ test("goal routines persist separately and load a ready countdown with actual ti
   await page.getByRole("link", { name: "Life Investments" }).click();
   await page.getByRole("button", { name: "Start focus for Reading" }).click();
   await expect(page.getByRole("timer")).toHaveText("25:00");
+  await page.getByRole("link", { name: "Today" }).click();
+  await page
+    .getByRole("button", { name: "Start focusing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Start focus", exact: true }).click();
+  await page.clock.fastForward(23_000);
+  await page.mouse.move(301, 150);
+  await page.getByRole("button", { name: "End session", exact: true }).click();
+  await expect(page.getByText(/You focused for 23 seconds/)).toBeVisible();
+  await page.getByRole("link", { name: "Life Investments" }).click();
+  await expect(history.getByRole("listitem")).toHaveCount(2);
+  await expect(history.getByText("00:23", { exact: true })).toBeVisible();
+  await expect(history.getByText(/Reading/)).toHaveCount(0);
 });
 
 test("birth date uses complete civil dates and rejects impossible or future entries", async ({

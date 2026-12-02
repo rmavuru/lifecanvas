@@ -360,8 +360,9 @@ export function Focus({
       const current = mixer.current;
       mixer.current = null;
       finishingMixer.current?.close();
-      finishingMixer.current = current;
-      current?.finish(volume);
+      finishingMixer.current = volume > 0 ? current : null;
+      if (volume > 0) current?.finish(volume);
+      else current?.close();
       setMixing(false);
       setSoundBusy(false);
     },
@@ -2092,7 +2093,7 @@ export function Focus({
                             sound: "Play phase transition sounds",
                           }) as [keyof CycleOptions, string][]
                         ).map(([key, label]) => (
-                          <label className="lc-focus-check" key={key}>
+                          <label className="lc-focus-checkbox" key={key}>
                             <input
                               type="checkbox"
                               checked={preferences.cycleOptions[key]}
