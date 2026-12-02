@@ -44,6 +44,8 @@ jobs:
       - name: Provide an audio output for Firefox
         if: matrix.browser == 'firefox'
         run: |
+          # Firefox requires that the test user own the container home directory.
+          chown "$(id -u):$(id -g)" /github/home
           if ! command -v pulseaudio >/dev/null; then
             apt-get update -o Acquire::Retries=2
             apt-get install -y --no-install-recommends pulseaudio
