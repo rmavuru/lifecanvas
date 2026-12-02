@@ -92,7 +92,5 @@ test("Life Journey sample stays temporary and chapters annotate selected weeks",
   await page.getByRole("button", { name: "Create goal" }).click();
   await page.getByText("Plan my routine", { exact: true }).click();
   await page.getByLabel("Minutes per session").fill("60");
-  await expect(
-    page.getByText("260 hours per year", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(/260 hours per year/)).toBeVisible();
 });

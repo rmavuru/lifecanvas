@@ -1,3 +1,4 @@
+import { pastedCivilDate } from "./date-entry";
 import { useId, useState } from "react";
 import { civilDate } from "./calendar";
 
@@ -16,6 +17,7 @@ export function BirthDateField({
   const [parts, setParts] = useState([month ?? "", day ?? "", year ?? ""]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [calendar, setCalendar] = useState(false);
   const hint = useId();
   const [monthInput, dayInput, yearInput] = parts;
   const dirty =
@@ -63,6 +65,14 @@ export function BirthDateField({
               <input
                 inputMode="numeric"
                 value={parts[i]}
+                onPaste={(event) => {
+                  const date = pastedCivilDate(event.clipboardData.getData("text"));
+                  if (!date) return;
+                  const [year, month, day] = date.split("-");
+                  event.preventDefault();
+                  setError("");
+                  setParts([month, day, year]);
+                }}
                 maxLength={i === 2 ? 4 : 2}
                 aria-invalid={Boolean(error)}
                 onChange={(event) => {
@@ -76,6 +86,36 @@ export function BirthDateField({
             </label>
           ))}
         </div>
+        <button
+          type="button"
+          aria-expanded={calendar}
+          onClick={() => setCalendar(!calendar)}
+        >
+          {calendar ? "Hide calendar" : "Choose from calendar"}
+        </button>
+        {calendar && (
+          <label>
+            Birth date calendar
+            <input
+              type="date"
+              min={min}
+              max={max}
+              value={
+                parts.every(Boolean) &&
+                civilDate(
+                  `${yearInput}-${monthInput.padStart(2, "0")}-${dayInput.padStart(2, "0")}`,
+                )
+                  ? `${yearInput}-${monthInput.padStart(2, "0")}-${dayInput.padStart(2, "0")}`
+                  : ""
+              }
+              onChange={(event) => {
+                const [year, month, day] = event.target.value.split("-");
+                setParts([month ?? "", day ?? "", year ?? ""]);
+                setError("");
+              }}
+            />
+          </label>
+        )}
         <p className="retention-note" id={hint}>
           Enter month, day, and a four-digit year. This stays on this device.
         </p>

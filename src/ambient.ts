@@ -219,6 +219,7 @@ export class AmbientMixer {
   setLevels(levels: Levels, masterVolume: number) {
     const { context, master } = this;
     if (!context || !master) return;
+    master.gain.cancelScheduledValues(context.currentTime);
     master.gain.setTargetAtTime(
       (masterVolume / 100) * mixerHeadroom,
       context.currentTime,
@@ -300,13 +301,13 @@ export class AmbientMixer {
     );
   }
 
-  finish(chimeVolume: number) {
+  finish(chimeVolume: number, keepContext = false) {
     const { context, master } = this;
     if (!context || !master || context.state !== "running") {
       this.close();
       return;
     }
-    this.master = null;
+    if (!keepContext) this.master = null;
     const sources = [...this.tracks.values()].map(({ source }) => source);
     if (this.beat) sources.push(this.beat.source);
     this.tracks.clear();
@@ -318,6 +319,7 @@ export class AmbientMixer {
     sources.forEach((source) => source.stop(end));
     const close = () => {
       window.clearTimeout(fallback);
+      if (keepContext) return;
       if (this.context === context) this.context = null;
       if (context.state !== "closed")
         void context.close().catch(() => undefined);

@@ -14,6 +14,10 @@ export interface ShareCard {
     columns: number;
     color?: string;
     markers?: number[];
+    current?: number;
+    months?: { label: string; length: number }[];
+    chapters?: { first: number; last: number; color: string }[];
+    story?: string;
   };
 }
 
@@ -191,35 +195,73 @@ function drawDateGrid(
   accent: string,
 ) {
   if (grid.columns < 1 || grid.total < 1) return;
-  const gap = Math.min(
-    20,
-    width / grid.columns,
-    height / Math.ceil(grid.total / grid.columns),
-  );
-  ctx.fillStyle = grid.color ?? accent;
-  for (let cell = 0; cell < grid.total; cell += 1) {
-    ctx.globalAlpha = cell < grid.filled ? 1 : 0.28;
-    ctx.fillRect(
-      x + (cell % grid.columns) * gap,
-      y + Math.floor(cell / grid.columns) * gap,
-      gap * 0.76,
-      gap * 0.76,
+  const markerSet = new Set(grid.markers);
+  function cell(index: number, left: number, top: number, gap: number) {
+    const size = gap * 0.76;
+    ctx.globalAlpha = index < grid.filled ? 1 : 0.28;
+    ctx.fillStyle = grid.color ?? accent;
+    ctx.fillRect(left, top, size, size);
+    ctx.globalAlpha = 1;
+    const chapter = grid.chapters?.find(
+      ({ first, last }) => index >= first && index <= last,
     );
+    if (chapter) {
+      ctx.fillStyle = chapter.color;
+      ctx.fillRect(left, top + size * 0.69, size, size * 0.31);
+    }
+    if (index === grid.current) {
+      ctx.strokeStyle = "#fffaf2";
+      ctx.lineWidth = Math.max(0.7, gap * 0.1);
+      ctx.strokeRect(left, top, size, size);
+    }
+    if (markerSet.has(index)) {
+      ctx.fillStyle = "#ffd395";
+      ctx.beginPath();
+      ctx.arc(left + size / 2, top + size / 2, gap * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = "#ffd395";
-  for (const cell of grid.markers ?? []) {
-    if (!Number.isInteger(cell) || cell < 0 || cell >= grid.total) continue;
-    ctx.beginPath();
-    ctx.arc(
-      x + ((cell % grid.columns) + 0.38) * gap,
-      y + (Math.floor(cell / grid.columns) + 0.38) * gap,
-      gap * 0.48,
-      0,
-      Math.PI * 2,
+  const legend = [
+    "Elapsed",
+    "Ahead",
+    ...(grid.current === undefined ? [] : ["Current"]),
+    ...(grid.chapters?.length ? ["Chapter bars"] : []),
+    ...(markerSet.size ? ["Milestones"] : []),
+  ].join(" · ");
+  ctx.fillStyle = "#fffaf2";
+  ctx.font = "500 17px system-ui, sans-serif";
+  ctx.fillText(legend, x, y + height);
+  const gridHeight = height - 25;
+  if (grid.months) {
+    const columns = 4;
+    const rows = Math.ceil(grid.months.length / columns);
+    const gap = Math.min(width / (columns * 8), (gridHeight / rows - 20) / 5);
+    let offset = 0;
+    grid.months.forEach(({ label, length }, index) => {
+      const left = x + ((index % columns) * width) / columns;
+      const top = y + (Math.floor(index / columns) * gridHeight) / rows;
+      ctx.fillStyle = "#fffaf2";
+      ctx.fillText(label, left, top + 15);
+      for (let day = 0; day < length; day++)
+        cell(
+          offset + day,
+          left + (day % 7) * gap,
+          top + 21 + Math.floor(day / 7) * gap,
+          gap,
+        );
+      offset += length;
+    });
+    return;
+  }
+  const rows = Math.ceil(grid.total / grid.columns);
+  const gap = Math.min(width / grid.columns, gridHeight / rows);
+  for (let index = 0; index < grid.total; index++)
+    cell(
+      index,
+      x + (index % grid.columns) * gap,
+      y + Math.floor(index / grid.columns) * gap,
+      gap,
     );
-    ctx.fill();
-  }
 }
 
 function productAddress() {
@@ -289,14 +331,17 @@ export async function downloadShareCard({
       ),
       measureBlock(
         ctx,
-        detail,
+        [detail, dateGrid?.story].filter(Boolean).join("\n"),
         copyWidth,
         Math.max(19, Math.round(28 * scale)),
         sans,
         400,
       ),
     ];
-    const gridHeight = dateGrid && !landscapeGrid ? height * 0.25 + 28 : 0;
+    const gridHeight =
+      dateGrid && !landscapeGrid
+        ? height * (dateGrid.months ? 0.34 : 0.35) + 28
+        : 0;
     const used =
       blocks.reduce(
         (sum, block) => sum + (block.height ? block.height + 12 : 0),
@@ -312,10 +357,12 @@ export async function downloadShareCard({
   // Long imported content gets a larger composition at the selected aspect ratio.
   const ratio = width / height;
   while (layout.top < 132 && Math.max(width, height) < 4096) {
-    height = Math.min(
+    const larger = Math.min(
       Math.round(height * 1.22),
       Math.floor(4096 / Math.max(1, ratio)),
     );
+    if (larger <= height) break;
+    height = larger;
     width = Math.round(height * ratio);
     layout = buildLayout(0.55);
   }

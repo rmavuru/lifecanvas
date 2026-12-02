@@ -1,3 +1,4 @@
+import { pasteLocalDate } from "./date-entry";
 import { BirthDateField } from "./BirthDateField";
 import { SessionHistory } from "./SessionHistory";
 import { chapterColors } from "./chapters";
@@ -6,7 +7,7 @@ import { DailyWisdom } from "./Wisdom";
 import { defaultWisdom } from "./wisdom";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
-import { Sparkles } from "lucide-react";
+import { Pencil, Sparkles, Trash2 } from "lucide-react";
 import {
   addDays,
   anniversary,
@@ -34,7 +35,7 @@ type RetentionProps = {
     update: (current: Profile) => Profile,
     optimistic?: boolean,
   ) => Promise<boolean>;
-  navigateToFocus: (goalId?: string) => void;
+  navigateToFocus: (goalId?: string, minutes?: number) => void;
   onChangeSession: (
     id: string,
     replacement: FocusRecord | null,
@@ -67,7 +68,8 @@ const hourTargetFormat = new Intl.NumberFormat(undefined, {
 
 function formatHours(ms: number) {
   const minutes = Math.floor(ms / MINUTE_MS);
-  if (ms > 0 && minutes === 0) return "<1 min";
+  if (ms > 0 && minutes === 0)
+    return `${Math.max(1, Math.floor(ms / 1000))} sec`;
   if (minutes < 60) return `${minutes} min`;
   const remainder = minutes % 60;
   return remainder
@@ -130,6 +132,8 @@ function ShareButton({
   );
   const [includeTitle, setIncludeTitle] = useState(false);
   const [includeMarkers, setIncludeMarkers] = useState(false);
+  const [includeChapters, setIncludeChapters] = useState(false);
+  const [includeStory, setIncludeStory] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function download() {
@@ -143,13 +147,19 @@ function ShareButton({
           ? {
               ...card.dateGrid,
               markers: includeMarkers ? card.dateGrid.markers : undefined,
+              chapters: includeChapters ? card.dateGrid.chapters : undefined,
+              story: includeStory ? card.dateGrid.story : undefined,
             }
           : undefined,
         format,
       });
       setStatus("Image download started.");
-    } catch {
-      setStatus("The image could not be saved.");
+    } catch (error) {
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : "The image could not be saved.",
+      );
     } finally {
       setBusy(false);
     }
@@ -177,6 +187,26 @@ function ShareButton({
               onChange={(event) => setIncludeMarkers(event.target.checked)}
             />{" "}
             Include milestone markers
+          </label>
+        )}
+        {Boolean(card.dateGrid?.chapters?.length) && (
+          <label className="retention-checkbox">
+            <input
+              type="checkbox"
+              checked={includeChapters}
+              onChange={(event) => setIncludeChapters(event.target.checked)}
+            />
+            Include chapter bars
+          </label>
+        )}
+        {card.dateGrid?.story && (
+          <label className="retention-checkbox">
+            <input
+              type="checkbox"
+              checked={includeStory}
+              onChange={(event) => setIncludeStory(event.target.checked)}
+            />
+            Include story details
           </label>
         )}
       </div>
@@ -342,6 +372,7 @@ function Milestones({
               min="1900-01-01"
               max="9999-12-31"
               value={draft.date}
+              onPaste={(event) => pasteLocalDate(event, (value) => setDraft({ ...draft, date: value }))}
               onChange={(event) =>
                 setDraft({ ...draft, date: event.target.value })
               }
@@ -980,6 +1011,7 @@ function ManualLog({
             min="1970-01-01"
             max={today}
             value={draft.date}
+              onPaste={(event) => pasteLocalDate(event, (value) => setDraft({ ...draft, date: value }))}
             onChange={(event) =>
               setDraft({ ...draft, date: event.target.value })
             }
@@ -1300,14 +1332,12 @@ function Investments({
                   <li key={goal.id}>
                     <div className="retention-panel-heading">
                       <h3>{goal.title}</h3>
-                      <details className="goal-options">
-                        <summary aria-label={`Options for ${goal.title}`}>
-                          Options
-                        </summary>
+                      <div className="goal-options">
                         <button
                           type="button"
                           className="retention-text-button"
                           aria-label={`Edit ${goal.title}`}
+                          title="Edit goal"
                           onClick={() => {
                             setLogGoal(null);
                             setError("");
@@ -1318,9 +1348,35 @@ function Investments({
                             });
                           }}
                         >
-                          Edit
+                          <Pencil size={17} aria-hidden="true" />
                         </button>
-                      </details>
+                        <button
+                          type="button"
+                          className="retention-text-button"
+                          aria-label={`Delete ${goal.title}`}
+                          title="Delete goal"
+                          onClick={async () => {
+                            if (
+                              !window.confirm(
+                                `Delete “${goal.title}”? Previously recorded sessions will remain in your history.`,
+                              )
+                            )
+                              return;
+                            if (
+                              await onGoalsChange((current) =>
+                                current.filter(({ id }) => id !== goal.id),
+                              )
+                            ) {
+                              setDraft((current) =>
+                                current?.id === goal.id ? null : current,
+                              );
+                              setNotice("Goal deleted. Session history kept.");
+                            }
+                          }}
+                        >
+                          <Trash2 size={17} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <p className="retention-goal-metric">
                       {formatHours(total)} <span>invested</span>
@@ -1341,31 +1397,12 @@ function Investments({
                         <Sparkles size={16} aria-hidden="true" /> {marker}
                       </p>
                     )}
-                    <div className="retention-actions">
-                      <button
-                        type="button"
-                        className="retention-button"
-                        aria-label={
-                          goal.routine
-                            ? `Start ${goal.routine.minutes}-minute focus for ${goal.title}`
-                            : `Start focus for ${goal.title}`
-                        }
-                        onClick={() => navigateToFocus(goal.id)}
-                      >
-                        {goal.routine
-                          ? `Start ${goal.routine.minutes}-minute focus`
-                          : "Start focus"}
-                      </button>
-                      <button
-                        type="button"
-                        className="retention-text-button"
-                        aria-label={`Log time for ${goal.title}`}
-                        onClick={() => openLog(goal.id)}
-                      >
-                        Log time
-                      </button>
-                    </div>
                     <GoalRoutine
+                      title={goal.title}
+                      startFocus={(minutes) =>
+                        navigateToFocus(goal.id, minutes)
+                      }
+                      logTime={() => openLog(goal.id)}
                       routine={goal.routine}
                       save={(routine) =>
                         onGoalsChange((current) =>
@@ -1381,17 +1418,6 @@ function Investments({
                         goal.targetHours - total / 3_600_000,
                       )}
                     />
-                    {total > 0 && (
-                      <ShareButton
-                        eyebrow="Life Investments"
-                        title="Time for what matters"
-                        privateTitle={goal.title}
-                        metric={formatHours(total)}
-                        progress={fraction}
-                        detail={`Toward a ${hourTargetFormat.format(goal.targetHours)}-hour goal`}
-                        label="Save progress card"
-                      />
-                    )}
                   </li>
                 );
               })}
@@ -1871,6 +1897,48 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
     view,
   ]);
   const gridMarkers = [...new Set(markers.map(({ index }) => index))];
+  const exportStart = view === "year" ? first : birthDate;
+  const exportTotal = view === "year" ? daysInYear : totalWeeks;
+  const step = view === "year" ? 1 : 7;
+  const exportChapters = exportStart
+    ? (profile.lifeChapters ?? [])
+        .slice()
+        .sort((a, b) => b.start.localeCompare(a.start))
+        .flatMap((chapter) => {
+          const from = civilDate(chapter.start);
+          const to = civilDate(chapter.end);
+          if (!from || !to) return [];
+          const first = Math.floor(
+            calendarDaysBetween(exportStart, from) / step,
+          );
+          const last = Math.floor(calendarDaysBetween(exportStart, to) / step);
+          return first < exportTotal && last >= 0
+            ? [{ ...chapter, first, last }]
+            : [];
+        })
+    : [];
+  const exportStory = [
+    ...exportChapters.map((chapter) => ({
+      date: chapter.start,
+      line: `${chapter.title} · ${chapter.start} – ${chapter.end}`,
+    })),
+    ...markers.map((milestone) => ({
+      date: milestone.date,
+      line: `${milestone.title} · ${milestone.date}`,
+    })),
+  ]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(({ line }) => line)
+    .join("\n");
+  const exportAnnotations = {
+    markers: gridMarkers,
+    chapters: exportChapters.map(({ first, last, color }) => ({
+      first,
+      last,
+      color: chapterColors[color],
+    })),
+    story: exportStory,
+  };
 
   return (
     <>
@@ -2147,7 +2215,17 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                       total: daysInYear,
                       columns: 28,
                       color: exportColor,
-                      markers: gridMarkers,
+                      ...exportAnnotations,
+                      current:
+                        currentYear === now.getFullYear()
+                          ? elapsedDays
+                          : undefined,
+                      months: Array.from({ length: 12 }, (_, month) => ({
+                        label: new Intl.DateTimeFormat(undefined, {
+                          month: "short",
+                        }).format(new Date(currentYear, month, 1)),
+                        length: new Date(currentYear, month + 1, 0).getDate(),
+                      })),
                     }}
                   />
                 ) : (
@@ -2165,7 +2243,9 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                         total: totalWeeks,
                         columns: 52,
                         color: exportColor,
-                        markers: gridMarkers,
+                        ...exportAnnotations,
+                        current:
+                          elapsedWeeks < totalWeeks ? elapsedWeeks : undefined,
                       }}
                     />
                   )

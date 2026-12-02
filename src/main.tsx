@@ -113,7 +113,11 @@ function App() {
   const [focusKey, setFocusKey] = useState(0);
   const [immersive, setImmersive] = useState(false);
   const [hiddenCompletion, setHiddenCompletion] = useState("");
-  const [goalRequest, setGoalRequest] = useState<{ id: string; key: number }>();
+  const [goalRequest, setGoalRequest] = useState<{
+    id?: string;
+    key: number;
+    minutes?: number;
+  }>();
   const goalRequestSequence = useRef(0);
   const { workspace, ready, storageError, update } = useWorkspace();
   const main = useRef<HTMLElement>(null);
@@ -411,12 +415,12 @@ function App() {
                       optimistic,
                     )
                   }
-                  navigateToFocus={(goalId) => {
-                    if (goalId)
-                      setGoalRequest({
-                        id: goalId,
-                        key: ++goalRequestSequence.current,
-                      });
+                  navigateToFocus={(goalId, minutes) => {
+                    setGoalRequest({
+                      id: goalId,
+                      minutes,
+                      key: ++goalRequestSequence.current,
+                    });
                     navigate("focus");
                   }}
                   onLogSession={saveSession}

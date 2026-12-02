@@ -1085,3 +1085,29 @@
     --timer-height-cap: 29svh;
   }
 }
+
+.lc-focus-center > .lc-focus-icons {
+  justify-content: center;
+  margin: 8px auto;
+}
+
+.lc-pomodoro-progress,
+.lc-pomodoro-settings {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.lc-pomodoro-progress > span {
+  letter-spacing: 0.14em;
+}
+
+.lc-focus-scene:has(.lc-focus-completion) .lc-focus-scene-intention {
+  display: none;
+}
+
+[data-display-controls="edge"] {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: max(14px, env(safe-area-inset-top));
+  inset-inline-end: max(14px, env(safe-area-inset-right));
+}

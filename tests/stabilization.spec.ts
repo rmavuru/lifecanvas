@@ -27,10 +27,20 @@ test("goal routines persist separately and load a ready countdown with actual ti
     has: page.getByRole("heading", { name: "Launch", exact: true }),
   });
   await launch.getByText("Plan my routine", { exact: true }).click();
-  await launch.getByRole("button", { name: "Save routine" }).click();
-  await expect(launch.getByText("Routine saved.")).toBeVisible();
+  await launch.getByLabel("Minutes per session").fill("10");
+  await launch
+    .getByRole("button", { name: "Start 10-minute focus for Launch" })
+    .click();
+  await expect(page.getByRole("timer")).toHaveText("10:00");
+  await page.getByRole("link", { name: "Life Investments" }).click();
+  await launch.getByText("Plan my routine", { exact: true }).click();
+  await launch.getByLabel("Minutes per session").fill("30");
+  await launch.getByLabel("Minutes per session").press("Tab");
+  await launch.getByLabel("Sessions per week").press("Tab");
   await expect(launch.getByText(/2.5 hours per week.*2 weeks/)).toBeVisible();
-  await page.reload();
+  await expect(
+    launch.getByRole("button", { name: "Start 30-minute focus for Launch" }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Start 30-minute focus for Launch" })
     .click();
@@ -42,8 +52,9 @@ test("goal routines persist separately and load a ready countdown with actual ti
   await expect(page.getByRole("timer")).toHaveText("05:00");
   await page.getByRole("button", { name: "Start focus", exact: true }).click();
   await page.clock.fastForward(60_000);
+  await page.mouse.move(300, 150);
   await page.getByRole("button", { name: "End session", exact: true }).click();
-  await expect(page.getByText("Time well spent.")).toBeVisible();
+  await expect(page.getByText("Session ended", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Life Investments" }).click();
   const history = page.getByRole("region", { name: "Recent sessions" });
   await expect(history.getByRole("listitem")).toHaveCount(1);

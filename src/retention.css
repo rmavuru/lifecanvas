@@ -310,6 +310,7 @@
 
 .retention-goals {
   display: grid;
+  align-items: start;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: 0.75rem;
 }
@@ -985,12 +986,21 @@
   background: rgb(0 0 0 / 50%);
 }
 .goal-options {
+  display: flex;
   flex: none;
 }
-.goal-options summary {
-  color: var(--accent);
-  font-size: 0.9rem;
-  padding: 8px;
+.goal-options > button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.retention-goals > li > .retention-panel-heading {
+  flex-wrap: nowrap;
+}
+.retention-goals h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .retention-goal-metric {

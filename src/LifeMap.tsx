@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { pasteLocalDate } from "./date-entry";
+import { useRef, useState, type FormEvent } from "react";
 import { civilDate } from "./calendar";
 import type { GoalRoutineSettings, Profile } from "./data";
 
@@ -112,6 +113,7 @@ export function LifeChapters({
               type="date"
               required
               value={editing.start}
+              onPaste={(event) => pasteLocalDate(event, (value) => setEditing({ ...editing, start: value }))}
               onChange={(event) =>
                 setEditing({ ...editing, start: event.target.value })
               }
@@ -124,6 +126,7 @@ export function LifeChapters({
               required
               min={editing.start || undefined}
               value={editing.end}
+              onPaste={(event) => pasteLocalDate(event, (value) => setEditing({ ...editing, end: value }))}
               onChange={(event) =>
                 setEditing({ ...editing, end: event.target.value })
               }
@@ -184,95 +187,141 @@ export function LifeChapters({
 }
 
 export function GoalRoutine({
+  title,
   remaining,
   routine,
   save,
+  startFocus,
+  logTime,
 }: {
+  title: string;
   remaining: number;
   routine?: GoalRoutineSettings;
   save: (routine: GoalRoutineSettings) => Promise<boolean>;
+  startFocus: (minutes?: number) => void;
+  logTime: () => void;
 }) {
   const [minutes, setMinutes] = useState(String(routine?.minutes ?? 30));
   const [days, setDays] = useState(String(routine?.sessionsPerWeek ?? 5));
-  const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [edited, setEdited] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef<{ key: string; promise: Promise<boolean> } | null>(
+    null,
+  );
   const valid =
-    Number.isInteger(Number(minutes)) &&
+    /^\d+$/.test(minutes) &&
     Number(minutes) >= 1 &&
     Number(minutes) <= 180 &&
-    Number.isInteger(Number(days)) &&
+    /^\d+$/.test(days) &&
     Number(days) >= 1 &&
     Number(days) <= 168;
-  const weekly = valid ? (Number(minutes) * Number(days)) / 60 : 0;
-  const hours = new Intl.NumberFormat(undefined, {
-    maximumFractionDigits: 1,
-  }).format(weekly * 52);
+  const draft = valid
+    ? { minutes: Number(minutes), sessionsPerWeek: Number(days) }
+    : undefined;
+  const current = (edited && draft) || routine;
+  const weeklyMinutes = draft ? draft.minutes * draft.sessionsPerWeek : 0;
+  const weekly = weeklyMinutes / 60;
+  const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+  const label = current
+    ? `Start ${current.minutes}-minute focus`
+    : "Start focus";
+
+  async function commit() {
+    if (!edited || !draft) return true;
+    if (
+      routine?.minutes === draft.minutes &&
+      routine.sessionsPerWeek === draft.sessionsPerWeek
+    )
+      return true;
+    const key = `${draft.minutes}/${draft.sessionsPerWeek}`;
+    if (pending.current?.key === key) return pending.current.promise;
+    const promise = save(draft).then((saved) => {
+      if (pending.current?.key === key) {
+        pending.current = null;
+        setFailed(!saved);
+      }
+      return saved;
+    });
+    pending.current = { key, promise };
+    return promise;
+  }
+
   return (
-    <details>
-      <summary>Plan my routine</summary>
-      <p className="retention-note">
-        Save this plan to use its duration in Focus Studio.
-      </p>
-      <form
-        className="retention-form"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (saving || !valid) return;
-          setSaving(true);
-          const saved = await save({
-            minutes: Number(minutes),
-            sessionsPerWeek: Number(days),
-          });
-          setMessage(
-            saved ? "Routine saved." : "The routine could not be saved.",
-          );
-          setSaving(false);
-        }}
-      >
-        <label>
-          Minutes per session
-          <input
-            type="number"
-            min="1"
-            max="180"
-            required
-            value={minutes}
-            onChange={(event) => {
-              setMinutes(event.target.value);
-              setMessage("");
-            }}
-          />
-        </label>
-        <label>
-          Sessions per week
-          <input
-            type="number"
-            min="1"
-            max="168"
-            required
-            value={days}
-            onChange={(event) => {
-              setDays(event.target.value);
-              setMessage("");
-            }}
-          />
-        </label>
-        <button type="submit" disabled={saving || !valid}>
-          Save routine
+    <>
+      <div className="retention-actions">
+        <button
+          type="button"
+          className="retention-button"
+          aria-label={`${label} for ${title}`}
+          onClick={async () => {
+            if (await commit()) startFocus(current?.minutes);
+          }}
+        >
+          {label}
         </button>
-      </form>
-      {message && <p role="status">{message}</p>}
-      {valid && (
-        <p>
-          <output aria-live="polite">
-            <strong>{hours} hours per year</strong>
-            {` · ${weekly.toLocaleString(undefined, { maximumFractionDigits: 2 })} hours per week`}
-            {remaining > 0
-              ? ` · about ${Math.ceil(remaining / weekly)} weeks to reach your goal`
-              : " · Goal reached"}
-          </output>
+        <button
+          type="button"
+          className="retention-text-button"
+          aria-label={`Log time for ${title}`}
+          onClick={logTime}
+        >
+          Log time
+        </button>
+      </div>
+      <details>
+        <summary>Plan my routine</summary>
+        <form
+          className="retention-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void commit();
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              void commit();
+          }}
+        >
+          <label>
+            Minutes per session
+            <input
+              type="number"
+              min="1"
+              max="180"
+              required
+              aria-invalid={!valid && edited}
+              value={minutes}
+              onChange={(event) => {
+                setMinutes(event.target.value);
+                setEdited(true);
+              }}
+            />
+          </label>
+          <label>
+            Sessions per week
+            <input
+              type="number"
+              min="1"
+              max="168"
+              required
+              aria-invalid={!valid && edited}
+              value={days}
+              onChange={(event) => {
+                setDays(event.target.value);
+                setEdited(true);
+              }}
+            />
+          </label>
+        </form>
+        <p className="retention-note" role="status">
+          {failed
+            ? "The routine could not be saved. Try again."
+            : !valid && edited
+              ? "Enter 1–180 whole minutes and 1–168 sessions per week."
+              : valid
+                ? `${weeklyMinutes < 60 ? `${weeklyMinutes} min` : `${number.format(weekly)} hours`} per week · ${number.format(weekly * 52)} hours per year${remaining > 0 ? ` · about ${Math.ceil(remaining / weekly)} weeks to reach your goal` : " · Goal reached"}`
+                : ""}
         </p>
-      )}
-    </details>
+      </details>
+    </>
   );
 }

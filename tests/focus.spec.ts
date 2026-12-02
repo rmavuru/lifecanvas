@@ -14,27 +14,18 @@ test("runs a Pomodoro break and saves a stopwatch session with a custom category
   await page.getByRole("button", { name: "Start focus" }).click();
   await page.clock.fastForward(61_000);
   await expect(
-    page.getByRole("button", { name: "Prepare break" }),
+    page.getByText(/Short break · 1 of 4 focus rounds/),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Session history" }).click();
-  await expect(
-    page.getByRole("listitem").filter({ hasText: "Deep work" }),
-  ).toHaveCount(1);
-  await page.getByRole("button", { name: "Close panel" }).click();
-  await page.getByRole("button", { name: "Prepare break" }).click();
-  await expect(timer).toHaveText("01:00");
-
-  await page.getByRole("button", { name: "Start break" }).click();
   await page.clock.fastForward(61_000);
-  await expect(
-    page.getByRole("button", { name: "Prepare work" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start focus" })).toBeVisible();
+  await expect(page.getByText(/Focus 2 of 4/)).toBeVisible();
   await page.getByRole("button", { name: "Session history" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Deep work" }),
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Close panel" }).click();
 
+  await page.getByRole("button", { name: "End cycle" }).click();
   await page.getByRole("button", { name: "Stopwatch", exact: true }).click();
   await page.getByRole("button", { name: "Session settings" }).click();
   await page.getByLabel("Add category", { exact: true }).fill("Drawing");
@@ -230,4 +221,53 @@ test("offers immersive fallback when native fullscreen is unavailable", async ({
   ).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(scene).not.toHaveClass(/lc-focus-immersive/);
+});
+
+test("finishes a full Pomodoro cycle without recording breaks or waiting time", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "lifecanvas.focus.v1",
+      JSON.stringify({
+        timer: {
+          id: "fixture",
+          mode: "pomodoro",
+          phase: "work",
+          status: "idle",
+          limitMs: 60_000,
+          elapsedMs: 0,
+          startedAt: null,
+        },
+        work: 1,
+        rest: 1,
+        longRest: 2,
+        workPerLongRest: 2,
+        mute: true,
+      }),
+    );
+  });
+  await page.goto("/focus/");
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await page.clock.fastForward(61_000);
+  await expect(page.getByText(/Short break · 1 of 2/)).toBeVisible();
+  await page.clock.fastForward(61_000);
+  await expect(page.getByText(/Focus 2 of 2/)).toBeVisible();
+  await page.clock.fastForward(10 * 60_000);
+  await expect(page.getByRole("timer")).toHaveText("01:00");
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await page.clock.fastForward(61_000);
+  await expect(page.getByText(/Long break · 2 of 2/)).toBeVisible();
+  await page.clock.fastForward(121_000);
+  await expect(
+    page.getByText("Pomodoro cycle complete", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/02:00 focused · 03:00 on breaks · 05:00 total active/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Session history" }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Deep work" }),
+  ).toHaveCount(2);
 });

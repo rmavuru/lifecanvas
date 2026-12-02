@@ -16,6 +16,7 @@ test("edits countdown digits, validates zero, and resets to the selected duratio
   await page.getByRole("button", { name: "Start focus" }).click();
   await expect(edit).toHaveCount(0);
   await page.clock.fastForward(5000);
+  await page.mouse.move(300, 150);
   await page.getByRole("button", { name: "Reset timer" }).click();
   await expect(page.getByRole("timer")).toHaveText("00:30");
   await page.reload();

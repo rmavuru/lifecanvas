@@ -77,7 +77,7 @@ test("links a completed session to an investment and updates Today", async ({
   await page.getByRole("link", { name: "Life Investments" }).click();
   await expect(
     page.getByRole("button", { name: "Save progress card" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 });
 
 test("creates, shares and persists a countdown", async ({

@@ -17,7 +17,7 @@ export type MetronomeSettings = {
 export const defaultMetronome: MetronomeSettings = {
   enabled: false,
   bpm: 60,
-  volume: 26,
+  volume: 36,
   tone: "wood",
 };
 

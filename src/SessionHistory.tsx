@@ -1,3 +1,4 @@
+import { pasteLocalDate } from "./date-entry";
 import { useMemo, useState } from "react";
 import { civilDate, localDate } from "./calendar";
 import type { FocusRecord, Goal } from "./data";
@@ -79,6 +80,7 @@ export function SessionHistory({
             From
             <input
               type="date"
+              onPaste={(event) => pasteLocalDate(event, (value) => { setFrom(value); setPage(0); })}
               value={from}
               onChange={(event) => {
                 setFrom(event.target.value);
@@ -90,6 +92,7 @@ export function SessionHistory({
             Through
             <input
               type="date"
+              onPaste={(event) => pasteLocalDate(event, (value) => { setThrough(value); setPage(0); })}
               value={through}
               onChange={(event) => {
                 setThrough(event.target.value);
@@ -252,6 +255,7 @@ export function SessionHistory({
                       required
                       name="date"
                       type="date"
+                      onPaste={(event) => pasteLocalDate(event)}
                       defaultValue={localDate(new Date(item.completedAt))}
                     />
                   </label>

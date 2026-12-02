@@ -93,7 +93,7 @@ test("logs past work against a goal and starts a linked session", async ({
   await expect(page.getByText("Read on the train")).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: "Include goal name" }),
-  ).not.toBeChecked();
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Month", exact: true }).click();
   await expect(page.getByText("1 active day", { exact: true })).toBeVisible();
   await checkAccessibility(page, browserName);
@@ -140,7 +140,6 @@ test("edits an investment target and persists the new value", async ({
   await page.getByLabel("Goal name").fill("Read widely");
   await page.getByLabel("Target hours").fill("100");
   await page.getByRole("button", { name: "Create goal" }).click();
-  await page.getByText("Options", { exact: true }).click();
   await page.getByRole("button", { name: "Edit Read widely" }).click();
   await page.getByLabel("Target hours").fill("125");
   await page.getByRole("button", { name: "Save goal" }).click();

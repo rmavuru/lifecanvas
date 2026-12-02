@@ -1,3 +1,4 @@
+import { pasteLocalDate } from "./date-entry";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { countdownTarget, timeLeft, toLocalInput } from "./countdown-time";
 import {
@@ -501,6 +502,7 @@ export function Countdown({
               <input
                 id="lc-countdown-time"
                 type="datetime-local"
+                onPaste={(event) => pasteLocalDate(event, setDate)}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
