@@ -86,9 +86,9 @@ function useWorkspace() {
     };
   }, []);
   const update = useCallback(
-    async (change: (workspace: Workspace) => Workspace) => {
+    async (change: (workspace: Workspace) => Workspace, optimistic = true) => {
       const sequence = ++writeSequence.current;
-      setWorkspace(change);
+      if (optimistic) setWorkspace(change);
       try {
         const stored = await updateWorkspace(change);
         if (sequence === writeSequence.current) setWorkspace(stored);
@@ -326,12 +326,15 @@ function App() {
                   goals={workspace.goals}
                   events={workspace.events}
                   profile={workspace.profile}
-                  onGoalsChange={(change) => {
-                    void update((current) => ({
-                      ...current,
-                      goals: change(current.goals),
-                    }));
-                  }}
+                  onGoalsChange={(change) =>
+                    update(
+                      (current) => ({
+                        ...current,
+                        goals: change(current.goals),
+                      }),
+                      false,
+                    )
+                  }
                   onProfileChange={(change) => {
                     void update((current) => ({
                       ...current,

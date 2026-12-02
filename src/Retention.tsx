@@ -27,7 +27,7 @@ type RetentionProps = {
   goals: Goal[];
   events: CountdownEvent[];
   profile: Profile;
-  onGoalsChange: Change<Goal[]>;
+  onGoalsChange: (update: (current: Goal[]) => Goal[]) => Promise<boolean>;
   onProfileChange: Change<Profile>;
   navigateToFocus: (goalId?: string) => void;
   onLogSession: (session: FocusRecord) => Promise<boolean>;
@@ -1070,6 +1070,7 @@ function Investments({
   } | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [logGoal, setLogGoal] = useState<string | null>(null);
   const [period, setPeriod] = useState<"week" | "month">("week");
   const date = localDate(now);
@@ -1126,9 +1127,9 @@ function Investments({
     setLogGoal(goalId);
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft) return;
+    if (!draft || saving) return;
     const hours = Number(draft.hours);
     const title = draft.title.trim();
     if (!title || !Number.isFinite(hours) || hours < 0.01 || hours > 100_000) {
@@ -1137,20 +1138,29 @@ function Investments({
       );
       return;
     }
-    if (draft.id) {
-      onGoalsChange((current) =>
-        current.map((item) =>
-          item.id === draft.id ? { ...item, title, targetHours: hours } : item,
-        ),
+    setSaving(true);
+    setError("");
+    const goal = {
+      id: draft.id || crypto.randomUUID(),
+      title,
+      targetHours: hours,
+      createdAt: Date.now(),
+    };
+    const saved = await onGoalsChange((current) =>
+      draft.id
+        ? current.map((item) =>
+            item.id === draft.id
+              ? { ...item, title, targetHours: hours }
+              : item,
+          )
+        : [...current, goal],
+    );
+    setSaving(false);
+    if (!saved) {
+      setError(
+        "The goal could not be saved. Try again when browser storage is available.",
       );
-    } else {
-      const goal = {
-        id: crypto.randomUUID(),
-        title,
-        targetHours: hours,
-        createdAt: Date.now(),
-      };
-      onGoalsChange((current) => [...current, goal]);
+      return;
     }
     setNotice(
       draft.id
@@ -1269,8 +1279,12 @@ function Investments({
                 </p>
               )}
               <div className="retention-actions">
-                <button className="retention-button" type="submit">
-                  Save goal
+                <button
+                  className="retention-button"
+                  type="submit"
+                  disabled={saving}
+                >
+                  {saving ? "Saving…" : "Save goal"}
                 </button>
                 <button
                   className="retention-button retention-secondary"
