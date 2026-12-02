@@ -148,6 +148,7 @@ type Preferences = {
   timerFont: (typeof timerFonts)[number][0];
   motion: boolean;
   autoHide: boolean;
+  chimeVolume: number;
   dim: number;
   metronome: MetronomeSettings;
 };
@@ -170,6 +171,7 @@ function defaultPreferences(): Preferences {
     timerFont: "editorial",
     motion: false,
     autoHide: false,
+    chimeVolume: 45,
     dim: 20,
     metronome: defaultMetronome,
   };
@@ -190,6 +192,9 @@ function storagePreferences(): Preferences {
         ? Math.min(65, Math.max(0, value.dim))
         : defaults.dim,
       metronome: normalizeMetronome(value.metronome),
+      chimeVolume: Number.isFinite(value.chimeVolume)
+        ? Math.min(100, Math.max(0, value.chimeVolume))
+        : defaults.chimeVolume,
     };
   } catch {
     return defaults;
@@ -279,6 +284,7 @@ export function Focus({
   const [quiet, setQuiet] = useState(false);
   const [mixing, setMixing] = useState(false);
   const [soundBusy, setSoundBusy] = useState(false);
+  const [dismissedCompletion, setDismissedCompletion] = useState<string>();
   const [audioNotice, setAudioNotice] = useState("");
   const [notifications, setNotifications] = useState(
     () => "Notification" in window && Notification.permission === "granted",
@@ -301,6 +307,13 @@ export function Focus({
   const [format, setFormat] = useState<ShareFormat>("square");
   const [shareNotice, setShareNotice] = useState("");
   const mixer = useRef<AmbientMixer | null>(null);
+  const stopSound = useCallback((volume = 0) => {
+    const current = mixer.current;
+    mixer.current = null;
+    current?.finish(volume);
+    setMixing(false);
+    setSoundBusy(false);
+  }, []);
   const saving = useRef<string | null>(null);
   const finalized = useRef<string | null>(null);
   const { timer } = preferences;
@@ -327,6 +340,7 @@ export function Focus({
 
   useEffect(() => {
     if (visible) return;
+    stopSound();
     dialog.current?.close();
     panelTrigger.current = null;
     setPanel(null);
@@ -336,7 +350,7 @@ export function Focus({
     if (document.fullscreenElement === studio.current) {
       void document.exitFullscreen().catch(() => undefined);
     }
-  }, [visible]);
+  }, [visible, stopSound]);
 
   useEffect(() => {
     if (!visible || !panel || !dialog.current) return;
@@ -450,14 +464,13 @@ export function Focus({
       ) {
         setPreferences(defaultPreferences());
         setSessionSaveFailed(false);
-        setMixing(false);
-        mixer.current?.close();
+        stopSound();
         setNotice("");
       }
     };
     window.addEventListener("storage", resetFromTab);
     return () => window.removeEventListener("storage", resetFromTab);
-  }, []);
+  }, [stopSound]);
 
   useEffect(() => {
     if (!active && timer.mode !== "clock") return;
@@ -513,6 +526,7 @@ export function Focus({
   useEffect(() => {
     if (!isDue(timer, now) || finalized.current === timer.id) return;
     finalized.current = timer.id;
+    stopSound(visible && !preferences.mute ? preferences.chimeVolume : 0);
     const endTime = completedAt(timer, now);
     const session =
       timer.phase === "work" && timer.draft
@@ -548,7 +562,15 @@ export function Focus({
         // The live status remains available in browsers without a desktop notification constructor.
       }
     }
-  }, [now, timer, notifications]);
+  }, [
+    now,
+    timer,
+    notifications,
+    stopSound,
+    visible,
+    preferences.mute,
+    preferences.chimeVolume,
+  ]);
 
   useEffect(() => {
     const session = preferences.pendingSessions[0];
@@ -576,6 +598,7 @@ export function Focus({
   }, [onSession, preferences.pendingSessions, sessionSaveFailed]);
 
   function selectMode(mode: Mode) {
+    stopSound();
     setNotice("");
     update({ timer: newTimer(mode, "work", preferences.work) });
   }
@@ -608,6 +631,7 @@ export function Focus({
     setNow(instant);
     if (isDue(timer, instant)) return;
     if (active) {
+      stopSound();
       update({ timer: pause(timer, instant) });
       return;
     }
@@ -630,6 +654,8 @@ export function Focus({
         ? newTimer(timer.mode, timer.phase, preferences.work)
         : timer;
     update({ timer: start(current, instant, draft) });
+    if (!mixer.current && (hasSound || preferences.chimeVolume > 0))
+      void startSound(hasSound);
     setNotice("");
   }
 
@@ -639,6 +665,7 @@ export function Focus({
     if (!timer.draft || durationMs < 1000 || finalized.current === timer.id)
       return;
     finalized.current = timer.id;
+    stopSound(preferences.mute ? 0 : preferences.chimeVolume);
     const session = {
       ...timer.draft,
       id: timer.id,
@@ -654,6 +681,7 @@ export function Focus({
   }
 
   function changePhase() {
+    stopSound();
     const phase = timer.phase === "work" ? "break" : "work";
     update({
       timer: newTimer(
@@ -705,25 +733,29 @@ export function Focus({
     }
   }
 
-  async function toggleSound() {
-    if (soundBusy) return;
+  async function startSound(playLayers: boolean) {
+    if (!visible || soundBusy) return;
     setSoundBusy(true);
     setAudioNotice("");
+    const current = mixer.current ?? new AmbientMixer();
+    mixer.current = current;
     try {
-      if (!mixer.current) mixer.current = new AmbientMixer();
-      if (mixing) {
-        await mixer.current.stop();
-      } else {
-        await mixer.current.connect();
-      }
-      setMixing(!mixing);
+      await current.connect();
+      if (mixer.current === current) setMixing(playLayers);
     } catch {
-      setAudioNotice(
-        "Audio could not start. Check your browser audio settings, then try again.",
-      );
+      if (mixer.current === current) {
+        mixer.current = null;
+        setAudioNotice("Audio could not start. Use Play audio to try again.");
+        setSoundBusy(false);
+      }
     } finally {
-      setSoundBusy(false);
+      if (mixer.current === current) setSoundBusy(false);
     }
+  }
+
+  function toggleSound() {
+    if (mixing) stopSound();
+    else void startSound(true);
   }
 
   async function exportEnvironment() {
@@ -957,53 +989,96 @@ export function Focus({
               <figcaption>{focusWisdom.source}</figcaption>
             </figure>
           )}
-          {timer.mode !== "clock" && (
-            <div className="lc-focus-actions">
-              <button
-                className="lc-focus-start"
-                type="button"
-                onClick={handlePrimary}
-              >
-                {active ? (
-                  <Pause size={16} aria-hidden="true" />
-                ) : (
-                  <Play size={16} aria-hidden="true" />
-                )}{" "}
-                {primaryLabel}
-              </button>
-              {started && (
+          {timer.status === "complete" && dismissedCompletion !== timer.id && (
+            <div className="lc-focus-completion">
+              <strong>
+                {timer.phase === "break"
+                  ? "Break complete"
+                  : "Time well spent."}
+              </strong>
+              <p>
+                {timer.phase === "break"
+                  ? "Take that fresh start into your next session."
+                  : `You focused for ${formatTimer(timer.elapsedMs, false)}.`}
+              </p>
+              <div className="lc-focus-actions">
+                {timer.phase === "work" && (
+                  <button
+                    type="button"
+                    className="lc-focus-secondary"
+                    onClick={changePhase}
+                  >
+                    Prepare break
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="lc-focus-reset"
+                  className="lc-focus-secondary"
                   onClick={() => selectMode(timer.mode)}
-                  aria-label="Reset timer"
-                  title="Reset timer"
                 >
-                  <RotateCcw size={17} aria-hidden="true" />
+                  {timer.phase === "break"
+                    ? "Prepare work"
+                    : "Prepare another session"}
                 </button>
-              )}
-              {timer.mode === "pomodoro" && timer.status !== "complete" && (
                 <button
                   type="button"
-                  className="lc-focus-reset"
-                  onClick={changePhase}
-                  aria-label="Skip interval"
-                  title="Skip interval"
+                  className="lc-focus-secondary"
+                  onClick={() => setDismissedCompletion(timer.id)}
                 >
-                  <SkipForward size={17} aria-hidden="true" />
+                  Finish for now
                 </button>
-              )}
-              {timer.mode === "stopwatch" && locked && elapsedMs >= 1000 && (
-                <button
-                  type="button"
-                  className="lc-focus-reset lc-focus-save"
-                  onClick={saveStopwatch}
-                >
-                  Save
-                </button>
-              )}
+              </div>
             </div>
           )}
+          {timer.mode !== "clock" &&
+            (timer.status !== "complete" ||
+              dismissedCompletion === timer.id) && (
+              <div className="lc-focus-actions">
+                <button
+                  className="lc-focus-start"
+                  type="button"
+                  onClick={handlePrimary}
+                >
+                  {active ? (
+                    <Pause size={16} aria-hidden="true" />
+                  ) : (
+                    <Play size={16} aria-hidden="true" />
+                  )}{" "}
+                  {primaryLabel}
+                </button>
+                {started && (
+                  <button
+                    type="button"
+                    className="lc-focus-reset"
+                    onClick={() => selectMode(timer.mode)}
+                    aria-label="Reset timer"
+                    title="Reset timer"
+                  >
+                    <RotateCcw size={17} aria-hidden="true" />
+                  </button>
+                )}
+                {timer.mode === "pomodoro" && timer.status !== "complete" && (
+                  <button
+                    type="button"
+                    className="lc-focus-reset"
+                    onClick={changePhase}
+                    aria-label="Skip interval"
+                    title="Skip interval"
+                  >
+                    <SkipForward size={17} aria-hidden="true" />
+                  </button>
+                )}
+                {timer.mode === "stopwatch" && locked && elapsedMs >= 1000 && (
+                  <button
+                    type="button"
+                    className="lc-focus-reset lc-focus-save"
+                    onClick={saveStopwatch}
+                  >
+                    Save
+                  </button>
+                )}
+              </div>
+            )}
         </div>
         {!controlsHidden && (preferences.intention || linkedGoal) && (
           <p className="lc-focus-scene-intention">
@@ -1513,6 +1588,18 @@ export function Focus({
                       </select>
                     </label>
                   </fieldset>
+                  <label>
+                    Completion chime volume
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={preferences.chimeVolume}
+                      onChange={(event) =>
+                        update({ chimeVolume: event.target.valueAsNumber })
+                      }
+                    />
+                  </label>
                   <button
                     type="button"
                     className="lc-focus-secondary lc-focus-notify"

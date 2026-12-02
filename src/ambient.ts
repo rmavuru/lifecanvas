@@ -288,8 +288,43 @@ export class AmbientMixer {
     );
   }
 
-  async stop() {
-    if (this.context?.state === "running") await this.context.suspend();
+  finish(chimeVolume: number) {
+    const { context, master } = this;
+    if (!context || !master || context.state !== "running") {
+      this.close();
+      return;
+    }
+    this.context = null;
+    this.master = null;
+    this.tracks.clear();
+    this.beat = null;
+    const end = context.currentTime + 0.09;
+    master.gain.cancelScheduledValues(context.currentTime);
+    master.gain.setTargetAtTime(0, context.currentTime, 0.012);
+    master.gain.setValueAtTime(0, end);
+    // The silent oscillator also provides an audio-clock deadline for cleanup.
+    [523.25, 659.25, 783.99]
+      .slice(0, chimeVolume > 0 ? 3 : 1)
+      .forEach((pitch, index) => {
+        const tone = context.createOscillator();
+        const envelope = context.createGain();
+        const start = end + index * 0.09;
+        const stop = start + (chimeVolume > 0 ? 0.36 : 0.01);
+        tone.type = "sine";
+        tone.frequency.value = pitch;
+        envelope.gain.setValueAtTime(0, start);
+        envelope.gain.linearRampToValueAtTime(
+          chimeVolume * 0.00055,
+          start + 0.008,
+        );
+        envelope.gain.linearRampToValueAtTime(0, stop);
+        tone.connect(envelope).connect(context.destination);
+        tone.start(start);
+        tone.stop(stop);
+        if (index === (chimeVolume > 0 ? 2 : 0)) {
+          tone.onended = () => void context.close().catch(() => undefined);
+        }
+      });
   }
 
   close() {

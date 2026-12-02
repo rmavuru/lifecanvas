@@ -93,7 +93,7 @@ test("starts native ambient audio and controls the scene presentation", async ({
   await page.getByRole("button", { name: "Stop audio" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-audio-state",
-    "suspended",
+    "closed",
   );
 
   await page.getByRole("button", { name: "Close panel" }).click();

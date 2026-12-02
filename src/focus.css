@@ -923,3 +923,29 @@
   font-size: 0.78rem;
   color: #e4eee7;
 }
+
+.lc-focus-completion {
+  background: rgb(16 23 20 / 90%);
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 18px;
+  color: white;
+  margin: 12px auto 0;
+  max-width: min(550px, 90vw);
+  padding: 14px;
+}
+
+.lc-focus-completion strong {
+  font-size: 1.35rem;
+}
+
+.lc-focus-completion p {
+  margin: 5px 0 10px;
+}
+
+.lc-focus-completion .lc-focus-actions {
+  flex-wrap: wrap;
+}
+
+.lc-focus-live[hidden] {
+  display: none;
+}
