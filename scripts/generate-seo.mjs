@@ -28,7 +28,7 @@ const appRoutes = [
   ["/focus/", "Focus Studio"],
   ["/today/", "Today"],
   ["/investments/", "Life Investments"],
-  ["/visualizer/", "Life Visualizer"],
+  ["/visualizer/", "Life Map"],
   ["/countdown/", "Countdown Studio"],
   ["/settings/", "Settings"],
 ];

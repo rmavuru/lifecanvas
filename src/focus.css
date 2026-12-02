@@ -80,18 +80,15 @@
 
 .lc-focus-scene::before {
   background:
-    radial-gradient(
-      ellipse at 50% 52%,
-      rgba(8, 19, 16, 0.38) 0%,
-      transparent 69%
-    ),
+    radial-gradient(ellipse at 50% 51%, #07171165, transparent 68%),
     linear-gradient(
       180deg,
-      rgba(7, 22, 17, 0.4) 0%,
-      rgba(7, 20, 16, 0.12) 33%,
-      rgba(7, 20, 16, 0.18) 54%,
-      rgba(6, 16, 13, 0.68) 100%
-    );
+      #07161160,
+      transparent 29%,
+      transparent 70%,
+      #06100da8
+    ),
+    rgb(5 14 11 / var(--scene-dim, 0.2));
   content: "";
   z-index: -1;
 }
@@ -873,4 +870,56 @@
   .lc-focus button.lc-focus-start {
     min-height: 44px;
   }
+}
+
+.lc-focus-dim {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.85rem 0;
+  max-width: 20rem;
+}
+.lc-focus-metronome {
+  margin: 1rem 0 0;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.lc-focus-metronome legend {
+  padding-inline: 0.35rem;
+  font-weight: 650;
+}
+.lc-focus-metronome-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 42px;
+}
+.lc-focus-metronome-controls {
+  display: grid;
+  gap: 0.8rem;
+}
+.lc-focus-metronome-controls label {
+  display: grid;
+  gap: 0.35rem;
+}
+.lc-focus-metronome-controls output {
+  color: var(--muted);
+}
+.lc-focus-wisdom {
+  max-width: min(36rem, 78vw);
+  margin: 0.8rem auto;
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  background: #081910d9;
+  color: white;
+}
+.lc-focus-wisdom blockquote {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1rem, 3vw, 1.25rem);
+}
+.lc-focus-wisdom figcaption {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  color: #e4eee7;
 }

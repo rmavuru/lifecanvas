@@ -25,7 +25,7 @@ test("persists daily priorities and adds milestones to the timeline", async ({
     path: testInfo.outputPath("today-desktop.png"),
     fullPage: true,
   });
-  await page.getByRole("link", { name: "Life Visualizer" }).click();
+  await page.getByRole("link", { name: "Life Map" }).click();
   await expect(
     page.getByRole("heading", { name: "Milestone timeline" }),
   ).toBeVisible();

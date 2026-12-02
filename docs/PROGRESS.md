@@ -45,3 +45,7 @@
 
 - The owner brief and the independent review at `4abcad3` define the baseline. The [Phase 2 backlog](PHASE-2-BACKLOG.md) records existing functionality, the intended changes, and what to verify.
 - The owner-only preview and existing draft PR are the continuity points for review. See the Phase 2 delivery report for verified implementation, evidence, remaining items, and current launch gates.
+
+## Final prelaunch refinements
+
+Added local Daily Wisdom, an opt-in Web Audio metronome, individually generated responsive scene replacements, and Life Map. Further product features are frozen in favor of release preparation. See [the review and post-launch backlog](PRELAUNCH.md).

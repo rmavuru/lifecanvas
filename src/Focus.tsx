@@ -1,3 +1,11 @@
+import sceneSizes from "./scene-sizes.json";
+import { MetronomeControls } from "./MetronomeControls";
+import {
+  defaultMetronome,
+  normalizeMetronome,
+  type MetronomeSettings,
+} from "./metronome";
+import { quoteForDay, type WisdomSettings } from "./wisdom";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -140,6 +148,8 @@ type Preferences = {
   timerFont: (typeof timerFonts)[number][0];
   motion: boolean;
   autoHide: boolean;
+  dim: number;
+  metronome: MetronomeSettings;
 };
 
 function defaultPreferences(): Preferences {
@@ -160,6 +170,8 @@ function defaultPreferences(): Preferences {
     timerFont: "editorial",
     motion: false,
     autoHide: false,
+    dim: 20,
+    metronome: defaultMetronome,
   };
 }
 
@@ -171,7 +183,14 @@ function storagePreferences(): Preferences {
     ) as Preferences | null;
     if (!value || !value.timer || !modes.includes(value.timer.mode))
       return defaults;
-    return { ...defaults, ...value };
+    return {
+      ...defaults,
+      ...value,
+      dim: Number.isFinite(value.dim)
+        ? Math.min(65, Math.max(0, value.dim))
+        : defaults.dim,
+      metronome: normalizeMetronome(value.metronome),
+    };
   } catch {
     return defaults;
   }
@@ -235,6 +254,7 @@ export function Focus({
   onImmersiveChange,
   goalRequest,
   visible = true,
+  wisdom,
 }: {
   sessions: FocusRecord[];
   goals: Goal[];
@@ -242,6 +262,7 @@ export function Focus({
   onImmersiveChange?: (immersive: boolean) => void;
   goalRequest?: { id: string; key: number };
   visible?: boolean;
+  wisdom?: WisdomSettings;
 }) {
   const [preferences, setPreferences] = useState(initialPreferences);
   const [now, setNow] = useState(Date.now);
@@ -291,11 +312,11 @@ export function Focus({
 
   const immersive = minimal || fullscreenFallback;
   const controlsHidden = minimal || (quiet && active && preferences.autoHide);
+  const hasSound =
+    Object.values(preferences.levels).some(Boolean) ||
+    (preferences.metronome.enabled && preferences.metronome.volume > 0);
   const audioPlaying =
-    mixing &&
-    !preferences.mute &&
-    preferences.volume > 0 &&
-    Object.values(preferences.levels).some(Boolean);
+    mixing && !preferences.mute && preferences.volume > 0 && hasSound;
   const linkedGoal = goals.find(
     ({ id }) => id === (timer.draft?.goalId ?? preferences.goalId),
   );
@@ -467,6 +488,27 @@ export function Focus({
         preferences.mute ? 0 : preferences.volume,
       );
   }, [mixing, preferences.levels, preferences.mute, preferences.volume]);
+
+  useEffect(() => {
+    if (mixing) mixer.current?.setMetronome(preferences.metronome);
+  }, [mixing, preferences.metronome]);
+
+  const [wisdomDate, setWisdomDate] = useState(() => new Date());
+  useEffect(() => {
+    if (!visible || !wisdom?.enabled || !wisdom.inFocus) return;
+    const updateDate = () => setWisdomDate(new Date());
+    updateDate();
+    const timer = window.setInterval(updateDate, 60_000);
+    document.addEventListener("visibilitychange", updateDate);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", updateDate);
+    };
+  }, [visible, wisdom?.enabled, wisdom?.inFocus]);
+  const focusWisdom =
+    wisdom?.enabled && wisdom.inFocus
+      ? quoteForDay(wisdomDate, wisdom.categories)
+      : undefined;
 
   useEffect(() => {
     if (!isDue(timer, now) || finalized.current === timer.id) return;
@@ -802,7 +844,12 @@ export function Focus({
           ))
             armAutoHide();
         }}
-        style={{ "--scene-color": selectedEnvironment[2] } as CSSProperties}
+        style={
+          {
+            "--scene-color": selectedEnvironment[2],
+            "--scene-dim": preferences.dim / 100,
+          } as CSSProperties
+        }
       >
         {visible &&
           previousEnvironment &&
@@ -903,6 +950,12 @@ export function Focus({
           <p className="lc-focus-timer-label">{displayLabel}</p>
           {timer.mode === "clock" && !controlsHidden && (
             <p className="lc-focus-clock-date">{fullDateFormat.format(now)}</p>
+          )}
+          {!controlsHidden && !active && focusWisdom && (
+            <figure className="lc-focus-wisdom">
+              <blockquote>{focusWisdom.text}</blockquote>
+              <figcaption>{focusWisdom.source}</figcaption>
+            </figure>
           )}
           {timer.mode !== "clock" && (
             <div className="lc-focus-actions">
@@ -1076,6 +1129,18 @@ export function Focus({
                       Use matching mix
                     </button>
                   </div>
+                  <label className="lc-focus-dim">
+                    Background dimming{" "}
+                    <input
+                      type="range"
+                      min="0"
+                      max="65"
+                      value={preferences.dim}
+                      onChange={(event) =>
+                        update({ dim: Number(event.target.value) })
+                      }
+                    />
+                  </label>
                   {favoriteScenesOnly && preferences.favorites.length === 0 && (
                     <p className="lc-focus-empty">
                       Favorite a scene to find it here.
@@ -1204,7 +1269,7 @@ export function Focus({
                     mixing &&
                     (preferences.mute ||
                       preferences.volume === 0 ||
-                      !Object.values(preferences.levels).some(Boolean)) && (
+                      !hasSound) && (
                       <p className="lc-focus-audio-notice" role="status">
                         Audio is silent. Check mute, master volume, and the
                         individual sound levels.
@@ -1298,6 +1363,10 @@ export function Focus({
                       );
                     })}
                   </div>
+                  <MetronomeControls
+                    value={preferences.metronome}
+                    change={(metronome) => update({ metronome })}
+                  />
                 </div>
               )}
 
@@ -1601,6 +1670,7 @@ function ScenePicture({
   onLoad?: () => void;
 }) {
   const [id] = environment;
+  const sizes = sceneSizes[id];
   return (
     <picture
       className="lc-focus-picture"
@@ -1608,14 +1678,15 @@ function ScenePicture({
       data-ready={ready}
       data-motion={motion && (id === "misty-forest" || id === "ocean-escape")}
     >
-      {id === "misty-forest" && (
-        <source
-          media="(max-width: 600px)"
-          srcSet="/environments/misty-forest-mobile.webp"
-        />
-      )}
+      <source
+        media="(max-aspect-ratio: 4/5)"
+        srcSet={`/environments/${id}-compact.webp ${sizes.compact}w, /environments/${id}-portrait.webp ${sizes.portrait}w`}
+        sizes="max(100vw, 56vh)"
+      />
       <img
-        src={`/environments/${id}.webp`}
+        src={`/environments/${id}-medium.webp`}
+        srcSet={`/environments/${id}-medium.webp ${sizes.medium}w, /environments/${id}.webp ${sizes.wide}w`}
+        sizes={`max(100vw, ${Math.ceil((sizes.wide / sizes.height) * 100)}vh)`}
         alt=""
         onLoad={onLoad}
         fetchPriority={previous ? "low" : "high"}

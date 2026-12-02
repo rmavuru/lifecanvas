@@ -775,3 +775,67 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+.wisdom-card {
+  grid-column: 1 / -1;
+}
+.wisdom-card figure {
+  margin: 0.7rem 0 1rem;
+}
+.wisdom-card blockquote {
+  margin: 0 0 0.4rem;
+  font: 500 clamp(1.25rem, 3vw, 1.8rem)/1.35 var(--display);
+}
+.wisdom-card figcaption {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.wisdom-card details {
+  margin-top: 0.85rem;
+}
+.wisdom-card summary {
+  cursor: pointer;
+  padding-block: 0.4rem;
+}
+.wisdom-card label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+.wisdom-card fieldset {
+  margin: 0.8rem 0 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.life-map-swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+.life-map-week {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.retention-time-grid {
+  cursor: crosshair;
+}
+
+.life-map-month-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.life-map-month-heading span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.retention-month-days [data-today="true"] {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 1px;
+}

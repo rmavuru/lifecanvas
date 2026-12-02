@@ -203,10 +203,8 @@ test("mobile navigation, layout and core accessibility", async ({
       .getByRole("navigation", { name: "Main navigation" })
       .getByRole("link", { name: "Focus Studio" }),
   ).toBeFocused();
-  await page.getByRole("link", { name: "Life Visualizer" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Life Visualizer" }),
-  ).toBeVisible();
+  await page.getByRole("link", { name: "Life Map" }).click();
+  await expect(page.getByRole("heading", { name: "Life Map" })).toBeVisible();
   await page.getByRole("button", { name: "Life in weeks" }).click();
   await page.getByLabel("Birth date").fill("1995-06-05");
   await expect(

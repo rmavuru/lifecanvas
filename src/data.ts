@@ -1,3 +1,5 @@
+import { chapterColors, type LifeChapter } from "./chapters";
+import { validWisdom, type WisdomSettings } from "./wisdom";
 export interface FocusRecord {
   id: string;
   durationMs: number;
@@ -48,6 +50,8 @@ export interface Profile {
   horizonYears: number;
   completedPriorities?: boolean[];
   dailyFocusMinutes?: number;
+  wisdom?: WisdomSettings;
+  lifeChapters?: LifeChapter[];
   visualizerPalette?: "fern" | "indigo" | "clay";
   showVisualizerMilestones?: boolean;
 }
@@ -162,6 +166,23 @@ export function parseBackup(input: unknown): Workspace {
     !Array.isArray(p.priorities) ||
     p.priorities.length !== 3 ||
     !p.priorities.every(string) ||
+    (p.wisdom !== undefined && !validWisdom(p.wisdom)) ||
+    (p.lifeChapters !== undefined &&
+      !list(
+        p.lifeChapters,
+        30,
+        (entry) =>
+          typeof entry.title === "string" &&
+          Boolean(entry.title.trim()) &&
+          entry.title.length <= 80 &&
+          typeof entry.start === "string" &&
+          typeof entry.end === "string" &&
+          civilDate(entry.start) &&
+          civilDate(entry.end) &&
+          entry.start <= entry.end &&
+          typeof entry.color === "string" &&
+          Object.hasOwn(chapterColors, entry.color),
+      )) ||
     (p.completedPriorities !== undefined &&
       (!Array.isArray(p.completedPriorities) ||
         p.completedPriorities.length !== 3 ||

@@ -43,7 +43,7 @@ const pages = [
   { id: "focus", name: "Focus Studio", icon: Aperture },
   { id: "today", name: "Today", icon: House },
   { id: "investments", name: "Life Investments", icon: Sprout },
-  { id: "visualizer", name: "Life Visualizer", icon: Compass },
+  { id: "visualizer", name: "Life Map", icon: Compass },
   { id: "countdown", name: "Countdown Studio", icon: CalendarDays },
   { id: "settings", name: "Settings", icon: SettingsIcon },
 ] as const;
@@ -306,6 +306,7 @@ function App() {
                 onSession={saveSession}
                 onImmersiveChange={setImmersive}
                 visible={page === "focus"}
+                wisdom={workspace.profile.wisdom}
                 goalRequest={goalRequest}
               />
             </div>
@@ -323,6 +324,7 @@ function App() {
                   page={page}
                   sessions={workspace.sessions}
                   goals={workspace.goals}
+                  events={workspace.events}
                   profile={workspace.profile}
                   onGoalsChange={(change) => {
                     void update((current) => ({

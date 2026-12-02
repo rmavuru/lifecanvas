@@ -1,3 +1,7 @@
+import { chapterColors } from "./chapters";
+import { LifeChapters, LookingAhead, TimeThatMatters } from "./LifeMap";
+import { DailyWisdom } from "./Wisdom";
+import { defaultWisdom } from "./wisdom";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { Sparkles } from "lucide-react";
@@ -10,7 +14,7 @@ import {
   localDate,
   startOfWeek,
 } from "./calendar";
-import type { FocusRecord, Goal, Profile } from "./data";
+import type { CountdownEvent, FocusRecord, Goal, Profile } from "./data";
 import { ShareFormatSelect } from "./ShareFormatSelect";
 import { downloadShareCard, type ShareCard, type ShareFormat } from "./share";
 import "./retention.css";
@@ -21,6 +25,7 @@ type RetentionProps = {
   page: "today" | "investments" | "visualizer";
   sessions: FocusRecord[];
   goals: Goal[];
+  events: CountdownEvent[];
   profile: Profile;
   onGoalsChange: Change<Goal[]>;
   onProfileChange: Change<Profile>;
@@ -507,6 +512,16 @@ function Dashboard({
         </time>
       </header>
       <div className="retention-grid">
+        <DailyWisdom
+          date={now}
+          settings={profile.wisdom}
+          change={(update) =>
+            onProfileChange((current) => ({
+              ...current,
+              wisdom: update(current.wisdom ?? defaultWisdom),
+            }))
+          }
+        />
         <section className="retention-panel">
           <div className="retention-panel-heading">
             <h2>Today’s focus</h2>
@@ -1514,7 +1529,12 @@ function YearGrid({
         const monthElapsed = Math.max(0, Math.min(length, elapsed - offset));
         return (
           <div className="retention-month" key={month}>
-            <h3>{monthName.format(first)}</h3>
+            <div className="life-map-month-heading">
+              <h3>{monthName.format(first)}</h3>
+              <span aria-hidden="true">
+                {monthElapsed}/{length}
+              </span>
+            </div>
             <div
               className="retention-month-days"
               role="img"
@@ -1526,6 +1546,7 @@ function YearGrid({
                   <span
                     key={day}
                     data-elapsed={day < monthElapsed || undefined}
+                    data-today={offset + day === elapsed || undefined}
                     data-marked={Boolean(names) || undefined}
                     title={
                       names
@@ -1549,13 +1570,46 @@ function TimeGrid({
   label,
   markers,
   palette,
+  start,
+  chapters,
 }: {
   total: number;
   filled: number;
   label: string;
   markers: GridMarker[];
   palette: GridPaletteName;
+  start: Date;
+  chapters: NonNullable<Profile["lifeChapters"]>;
 }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const startMs = start.getTime();
+  const ranges = useMemo(
+    () =>
+      chapters
+        .flatMap((chapter) => {
+          const from = civilDate(chapter.start);
+          const to = civilDate(chapter.end);
+          if (!from || !to) return [];
+          const birth = new Date(startMs);
+          return [
+            {
+              chapter,
+              first: Math.floor(calendarDaysBetween(birth, from) / 7),
+              last: Math.floor(calendarDaysBetween(birth, to) / 7),
+            },
+          ];
+        })
+        .sort((a, b) => b.first - a.first),
+    [chapters, startMs],
+  );
+  const selectedWeek =
+    selected === null
+      ? Math.min(total - 1, filled)
+      : Math.min(total - 1, selected);
+  const chosenDate = addDays(start, selectedWeek * 7);
+  const chapterName = ranges.find(
+    (range) => selectedWeek >= range.first && selectedWeek <= range.last,
+  )?.chapter.title;
   const canvas = useRef<HTMLCanvasElement>(null);
   const columns = 52;
   const rows = Math.ceil(total / columns);
@@ -1593,10 +1647,22 @@ function TimeGrid({
           context.fillStyle = color;
           context.fillText(String(row), 1, y + 6);
         }
-        context.fillStyle = index < filled ? past : future;
+        const chapter = ranges.find(
+          (range) => index >= range.first && index <= range.last,
+        )?.chapter;
+        context.fillStyle = chapter
+          ? chapterColors[chapter.color]
+          : index < filled
+            ? past
+            : future;
         context.beginPath();
         context.roundRect(x, y, pitch - 3, pitch - 3, 3);
         context.fill();
+        if (index === selectedWeek) {
+          context.lineWidth = 2;
+          context.strokeStyle = color;
+          context.strokeRect(x - 1, y - 1, pitch - 1, pitch - 1);
+        }
         if (marked.has(index)) {
           context.fillStyle = marker;
           context.beginPath();
@@ -1623,30 +1689,80 @@ function TimeGrid({
       media.removeEventListener("change", draw);
       narrow.removeEventListener("change", draw);
     };
-  }, [filled, marked, palette, total]);
+  }, [filled, marked, palette, ranges, selectedWeek, total]);
 
   return (
-    <canvas
-      ref={canvas}
-      className="retention-time-grid"
-      role="img"
-      aria-label={label}
-      width={columns * pitch + offset}
-      height={rows * pitch + Math.floor((rows - 1) / 10) * decadeGap + 2}
-    >
-      {label}
-    </canvas>
+    <>
+      <canvas
+        ref={canvas}
+        className="retention-time-grid"
+        role="img"
+        aria-label={label}
+        onClick={(event) => {
+          const node = event.currentTarget;
+          const bounds = node.getBoundingClientRect();
+          const x =
+            ((event.clientX - bounds.left) * node.width) / bounds.width -
+            offset;
+          const y =
+            ((event.clientY - bounds.top) * node.height) / bounds.height - 2;
+          const row =
+            Math.floor(y / (pitch * 10 + decadeGap)) * 10 +
+            Math.floor((y % (pitch * 10 + decadeGap)) / pitch);
+          const column = Math.floor(x / pitch);
+          const index = row * columns + column;
+          if (
+            y >= 0 &&
+            column >= 0 &&
+            column < columns &&
+            row < rows &&
+            index < total
+          )
+            setSelected(index);
+        }}
+        width={columns * pitch + offset}
+        height={rows * pitch + Math.floor((rows - 1) / 10) * decadeGap + 2}
+      >
+        {label}
+      </canvas>
+      <label className="life-map-week">
+        Explore weeks{" "}
+        <input
+          aria-label="Select week"
+          type="range"
+          min={1}
+          max={total}
+          value={selectedWeek + 1}
+          onChange={(event) => setSelected(Number(event.target.value) - 1)}
+        />
+      </label>
+      <p className="retention-note">
+        <output>
+          Week {selectedWeek + 1} · {dateFormat.format(chosenDate)}
+          {chapterName && ` · ${chapterName}`}
+        </output>
+      </p>
+    </>
   );
 }
 
-function Visualizer({ profile, onProfileChange }: RetentionProps) {
+const noChapters: NonNullable<Profile["lifeChapters"]> = [];
+
+function Visualizer({
+  profile,
+  onProfileChange,
+  goals,
+  events,
+}: RetentionProps) {
+  const [sample, setSample] = useState(false);
   const now = useNow(30_000);
   const [view, setView] = useState<"year" | "weeks">(() =>
     new URLSearchParams(window.location.search).get("view") === "weeks"
       ? "weeks"
       : "year",
   );
-  const birthDate = civilDate(profile.birthDate);
+  const birthDate =
+    civilDate(profile.birthDate) ?? (sample ? new Date(1994, 4, 18) : null);
   const currentYear = now.getFullYear();
   const first = new Date(currentYear, 0, 1);
   const next = new Date(currentYear + 1, 0, 1);
@@ -1706,8 +1822,11 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
     <>
       <header className="retention-hero">
         <div>
-          <h1>Life Visualizer</h1>
-          <p>See the time that has passed and make room for what’s ahead.</p>
+          <h1>Life Map</h1>
+          <p>
+            See your year in days or your life in weeks. Add chapters and
+            milestones to mark what matters, then plan time for what’s ahead.
+          </p>
         </div>
       </header>
       <div className="retention-grid">
@@ -1745,7 +1864,8 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                   </div>
                   <p>
                     {elapsedDays} of {daysInYear} days complete.{" "}
-                    {daysInYear - elapsedDays} days remain, including today.
+                    {daysInYear - elapsedDays} days remain, including today. The
+                    outlined square marks today.
                   </p>
                   <YearGrid
                     year={currentYear}
@@ -1763,11 +1883,28 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                     )}
                   </div>
                   {age === null || age < 0 ? (
-                    <p className="retention-note">
-                      Add your birth date to see your age and week grid.
-                    </p>
+                    <div>
+                      <p className="retention-note">
+                        Add a birth date for a private view, or try a sample.
+                        Your horizon is a planning choice.
+                      </p>
+                      <button type="button" onClick={() => setSample(true)}>
+                        Try a sample map
+                      </button>
+                    </div>
                   ) : (
                     <>
+                      {sample && !profile.birthDate && (
+                        <p className="retention-note">
+                          Sample map{" "}
+                          <button
+                            type="button"
+                            onClick={() => setSample(false)}
+                          >
+                            Clear sample
+                          </button>
+                        </p>
+                      )}
                       <dl className="retention-periods">
                         <div>
                           <dt>Age</dt>
@@ -1791,6 +1928,8 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
                         </p>
                       )}
                       <TimeGrid
+                        start={birthDate!}
+                        chapters={profile.lifeChapters ?? noChapters}
                         total={totalWeeks}
                         filled={elapsedWeeks}
                         palette={palette}
@@ -1933,6 +2072,12 @@ function Visualizer({ profile, onProfileChange }: RetentionProps) {
             </aside>
           </div>
         </section>
+        <LifeChapters
+          chapters={profile.lifeChapters ?? noChapters}
+          change={onProfileChange}
+        />
+        <LookingAhead goals={goals} events={events} now={now} />
+        <TimeThatMatters />
         <Milestones
           items={profile.milestones}
           onChange={(update) =>

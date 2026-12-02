@@ -1,3 +1,4 @@
+import { metronomeBeat, type MetronomeSettings } from "./metronome";
 export const sounds = [
   ["rain", "Rain"],
   ["ocean", "Ocean waves"],
@@ -173,6 +174,11 @@ function makeSound(context: AudioContext, sound: Sound) {
 export class AmbientMixer {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private beat: {
+    source: AudioBufferSourceNode;
+    gain: GainNode;
+    key: string;
+  } | null = null;
   private tracks = new Map<
     Sound,
     { source: AudioBufferSourceNode; gain: GainNode }
@@ -240,6 +246,48 @@ export class AmbientMixer {
     }
   }
 
+  setMetronome(settings: MetronomeSettings) {
+    const { context, master } = this;
+    if (!context || !master) return;
+    const key =
+      settings.enabled && settings.volume > 0
+        ? `${settings.bpm}:${settings.tone}`
+        : "";
+    if (this.beat && this.beat.key !== key) {
+      this.beat.gain.gain.setTargetAtTime(0, context.currentTime, 0.012);
+      this.beat.source.stop(context.currentTime + 0.05);
+      this.beat = null;
+    }
+    if (!key) return;
+    if (!this.beat) {
+      const samples = metronomeBeat(
+        context.sampleRate,
+        settings.bpm,
+        settings.tone,
+      );
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = context.createBuffer(
+        1,
+        samples.length,
+        context.sampleRate,
+      );
+      source.buffer.copyToChannel(samples, 0);
+      source.loop = true;
+      gain.gain.value = 0;
+      source.connect(gain);
+      gain.connect(master);
+      source.onended = () => gain.disconnect();
+      source.start();
+      this.beat = { source, gain, key };
+    }
+    this.beat.gain.gain.setTargetAtTime(
+      settings.volume / 100,
+      context.currentTime,
+      0.02,
+    );
+  }
+
   async stop() {
     if (this.context?.state === "running") await this.context.suspend();
   }
@@ -249,6 +297,7 @@ export class AmbientMixer {
     this.context = null;
     this.master = null;
     this.tracks.clear();
+    this.beat = null;
     if (context) void context.close().catch(() => undefined);
   }
 }

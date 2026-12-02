@@ -21,3 +21,7 @@ Start follow-up work from the [roadmap and prioritized backlog](docs/ROADMAP.md)
 - Preserve browser-local data and compatibility with existing workspace backups, Focus preferences, shared links, and session history. Verify schema changes with earlier records.
 - Run the existing verification suites and add focused regression tests for new behavior. Compare screenshots of actual desktop and mobile builds. Record observed results, any unverified cases, and audio listening limitations.
 - Use the existing draft pull request and the owner-only preview. Public deployment, PR merge, spending, paid services, and access changes require explicit owner approval.
+
+## Prelaunch feature freeze
+
+The [prelaunch review](docs/PRELAUNCH.md) defines the feature freeze and post-launch backlog. Limit work to release verification, fixes, accessibility and performance until launch. Keep source attribution with Daily Wisdom, preserve religious opt-in, and record true native scene dimensions and provenance.
