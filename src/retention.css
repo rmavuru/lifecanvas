@@ -912,6 +912,19 @@
 .retention-panel.today-perspective {
   align-self: start;
 }
+@media (width <= 43rem) {
+  .retention-panel.today-perspective {
+    display: block;
+  }
+
+  .today-perspective::details-content {
+    inline-size: 100%;
+  }
+
+  .today-perspective > .retention-progress {
+    margin-block-start: 0.85rem;
+  }
+}
 .today-perspective summary,
 .retention-goals summary {
   cursor: pointer;
