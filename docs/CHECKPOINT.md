@@ -39,3 +39,7 @@ The release candidate is `daaa0bf` on `feature/lifecanvas-mvp`. The [acceptance 
 ## Consolidated pre-launch pass
 
 Application commit `2ebb2dc` adds audio refresh recovery, distraction-free immersive controls, goal lifecycle and a shared calendar. The [consolidated acceptance report](CONSOLIDATED-ACCEPTANCE.md) records verification, supporting evidence, deferred scope and manual limitations.
+
+## Audio recovery follow-up
+
+Application commit `5669554` covers the autoplay request that stays pending after refresh. Restore audio appears while the automatic request is pending and starts a fresh connection inside the user's gesture. The Chromium regression holds the first resume request pending and verifies one recovered ambient loop, continued timer progress and one completion chime. All three local audio reliability tests and the production build passed. Physical in-app browser confirmation remains open.
