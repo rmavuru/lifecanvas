@@ -1176,3 +1176,28 @@
     grid-column: 1 / -1;
   }
 }
+
+@media (min-width: 600px) and (max-height: 420px) and (orientation: landscape) {
+  .lc-focus-modebar {
+    inset-block-start: max(6px, env(safe-area-inset-top));
+    inset-inline: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .lc-focus-modes {
+    pointer-events: auto;
+  }
+
+  .lc-focus-modes button {
+    padding-inline: 10px;
+  }
+
+  .lc-focus-scene .lc-focus-timer {
+    margin-block: 2px;
+  }
+
+  .lc-focus-actions {
+    margin-top: 6px;
+  }
+}

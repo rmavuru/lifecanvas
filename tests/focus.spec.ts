@@ -504,6 +504,10 @@ test.describe("goal-linked touch presentation", () => {
       .boundingBox();
     expect(pause).not.toBeNull();
     expect(pause!.y + pause!.height).toBeLessThan(landscape.y);
+    const dock = page.getByRole("group", { name: "Focus tools" });
+    const dockBounds = await dock.boundingBox();
+    expect(dockBounds).not.toBeNull();
+    expect(dockBounds!.y + dockBounds!.height).toBeLessThanOrEqual(313);
     await page.getByRole("button", { name: "Ambient sounds" }).tap();
     await page.clock.fastForward(3500);
     await expect(
