@@ -61,3 +61,5 @@ The owner supplied the Inner Compass geometry and brand palette. The new SVG sym
 The raster set was generated locally from the same compass geometry, with a padded maskable icon. It includes 16 and 32 px PNGs, an ICO with 16, 32 and 48 px layers, a 180 px touch icon, 192 and 512 px install icons, and a 512 px maskable icon. The 1200 × 630 social card and 1080 × 1080 profile image use the compass and approved palette. View SVGs and the profile image in `public/brand/`. No image generation service or remote font is part of the release runtime.
 
 Existing photographic scenes retain the original provenance and commercial-review gate above. This release does not independently establish exclusive rights to the new mark or approve redistribution of the scene assets.
+
+The source used for the outlined wordmark was the [Fraunces variable font in Google Fonts](https://github.com/google/fonts/tree/main/ofl/fraunces), SHA-256 `177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb`. The outline uses FontTools. Pillow generated the local raster variants without adding a project dependency.

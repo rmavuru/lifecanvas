@@ -47,3 +47,7 @@ Application commit `5669554` covers the autoplay request that stays pending afte
 ## Production hardening
 
 Implementation revision `f134c66` passed quality and the Chromium, Firefox and WebKit suites. Backup v2, cross-tab deletion, license notices and the static release configuration are covered in [Production hardening](PRODUCTION-HARDENING.md). Hosting activation, origin migration, commercial provenance, legal approval and trademark clearance remain open. The preview and public deployment were left untouched.
+
+## MyNextSelf production candidate
+
+Application revision `473c96c` rebrands the public candidate and preserves LifeCanvas's browser-local compatibility. CI passed clean install, build, lint, formatting, 36 unit tests, six SEO tests and 43 tests each in Chromium, Firefox and WebKit. [Release report](MYNEXTSELF-PRODUCTION-RELEASE.md) records the legal, rights, approval and live-host checks that remain. Deployment, DNS and analytics were left untouched.
