@@ -223,3 +223,24 @@ test("publishes crawlable MyNextSelf copy and support without release placeholde
   const icon = await readFile(join(dist, "social-card.jpg"));
   assert.equal(icon.readUInt16BE(0), 0xffd8);
 });
+
+test("permits only Cloudflare's injected script origin and keeps the beacon same-origin", async (context) => {
+  const { dist, generate } = await fixture(context, origin);
+  await generate();
+  const headers = await readFile(join(dist, "_headers"), "utf8");
+  const csp = headers.match(/^ {2}Content-Security-Policy: (.+)$/m)?.[1];
+  assert.equal(
+    csp,
+    "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+  );
+  for (const route of ["/", "/focus/", "/countdown/", "/privacy/"]) {
+    assert.doesNotMatch(
+      await htmlFor(dist, route),
+      /static\.cloudflareinsights\.com/,
+    );
+  }
+  assert.match(
+    await htmlFor(dist, "/privacy/"),
+    /Cloudflare Web Analytics measures site visits and page performance/,
+  );
+});

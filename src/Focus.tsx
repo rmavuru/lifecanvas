@@ -504,6 +504,7 @@ export function Focus({
   const immersive = minimal || fullscreenFallback;
   const immersivePresentation = immersive || full;
   const autoHide = immersivePresentation || preferences.autoHide;
+  const canAutoHide = visible && active && autoHide && !panel;
   const controlsHidden =
     (minimal && timer.status === "idle") || (quiet && active && autoHide);
   const immersiveQuiet = active && controlsHidden && immersivePresentation;
@@ -600,47 +601,58 @@ export function Focus({
   const armAutoHide = useCallback(() => {
     window.clearTimeout(quietTimeout.current);
     setQuiet(false);
-    if (active && autoHide && !panel) {
+    if (canAutoHide) {
       quietTimeout.current = window.setTimeout(
         () => {
-          if (
-            !studio.current?.querySelector(".lc-focus-scene :focus-visible")
-          ) {
+          if (!studio.current?.querySelector("button:focus-visible")) {
             setQuiet(true);
           }
         },
         immersivePresentation ? 3000 : 5000,
       );
     }
-  }, [active, autoHide, panel, immersivePresentation]);
+  }, [canAutoHide, immersivePresentation]);
 
   useEffect(() => {
     armAutoHide();
     return () => window.clearTimeout(quietTimeout.current);
   }, [armAutoHide]);
 
+  const hideImmersiveControls = useCallback(() => {
+    if (!canAutoHide || !immersivePresentation) return;
+    window.clearTimeout(quietTimeout.current);
+    setQuiet(true);
+  }, [canAutoHide, immersivePresentation]);
+
   useEffect(() => {
-    if (!visible || !active || !autoHide) return;
-    const hide = () => {
-      if (!panel && immersivePresentation) setQuiet(true);
-    };
+    if (!canAutoHide) return;
     const onVisibility = () => {
-      if (document.hidden) hide();
+      if (document.hidden) hideImmersiveControls();
+    };
+    const onViewportExit = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && event.relatedTarget === null) {
+        hideImmersiveControls();
+      }
     };
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Tab") armAutoHide();
+      if (
+        event.key === "Tab" &&
+        studio.current?.contains(document.activeElement)
+      ) {
+        armAutoHide();
+      }
     };
-    window.addEventListener("focus", armAutoHide);
-    window.addEventListener("blur", hide);
+    window.addEventListener("blur", hideImmersiveControls);
+    document.addEventListener("pointerout", onViewportExit);
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("focus", armAutoHide);
-      window.removeEventListener("blur", hide);
+      window.removeEventListener("blur", hideImmersiveControls);
+      document.removeEventListener("pointerout", onViewportExit);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("keydown", onKey);
     };
-  }, [visible, active, autoHide, armAutoHide, panel, immersivePresentation]);
+  }, [canAutoHide, armAutoHide, hideImmersiveControls]);
 
   function selectEnvironment(environment: Environment) {
     if (environment[0] === selectedEnvironment[0]) return;
@@ -1359,22 +1371,18 @@ export function Focus({
         }
         data-controls-quiet={(controlsHidden && active) || undefined}
         data-immersive-quiet={immersiveQuiet || undefined}
-        onPointerLeave={() => {
-          if (
-            active &&
-            immersivePresentation &&
-            !panel &&
-            !studio.current?.querySelector(":focus-visible")
-          )
-            setQuiet(true);
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") hideImmersiveControls();
         }}
         onKeyDown={handleSceneKey}
+        onPointerUp={(event) => {
+          if (event.pointerType !== "mouse" && canAutoHide) armAutoHide();
+        }}
         onPointerDown={() => {
-          if (active && autoHide) armAutoHide();
+          if (canAutoHide) armAutoHide();
         }}
         onPointerMove={(event) => {
-          if (event.pointerType === "mouse" && active && autoHide)
-            armAutoHide();
+          if (event.pointerType === "mouse" && canAutoHide) armAutoHide();
         }}
         onFocus={armAutoHide}
         style={
