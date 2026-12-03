@@ -65,3 +65,7 @@ Implemented Pomodoro cycles on the existing timestamp engine and refined goal ro
 ### Consolidated pre-launch pass
 
 Implemented and verified audio refresh recovery, immersive controls, goal lifecycle and shared date input. See [consolidated acceptance](CONSOLIDATED-ACCEPTANCE.md).
+
+### Production hardening
+
+Added versioned workspace backups, stale-write protection, published-artifact notices, static support routes and immutable CI references. See [Production hardening](PRODUCTION-HARDENING.md) for verification and launch gates.

@@ -43,3 +43,7 @@ Application commit `2ebb2dc` adds audio refresh recovery, distraction-free immer
 ## Audio recovery follow-up
 
 Application commit `5669554` covers the autoplay request that stays pending after refresh. Restore audio appears while the automatic request is pending and starts a fresh connection inside the user's gesture. The Chromium regression holds the first resume request pending and verifies one recovered ambient loop, continued timer progress and one completion chime. All three local audio reliability tests and the production build passed. Physical in-app browser confirmation remains open.
+
+## Production hardening
+
+Implementation revision `f134c66` passed quality and the Chromium, Firefox and WebKit suites. Backup v2, cross-tab deletion, license notices and the static release configuration are covered in [Production hardening](PRODUCTION-HARDENING.md). Hosting activation, origin migration, commercial provenance, legal approval and trademark clearance remain open. The preview and public deployment were left untouched.
