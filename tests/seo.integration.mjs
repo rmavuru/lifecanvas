@@ -214,6 +214,12 @@ test("publishes crawlable MyNextSelf copy and support without release placeholde
     assert.match(html, /mailto:mynextself\.app@gmail\.com/);
     assert.doesNotMatch(html, /awaiting approval|LifeCanvas|date placeholder/i);
   }
+  const privacy = await htmlFor(dist, "privacy");
+  const terms = await htmlFor(dist, "terms");
+  for (const html of [privacy, terms])
+    assert.match(html, /<time datetime="2026-12-03">December 3, 2026<\/time>/);
+  assert.match(privacy, /12 months after resolving an inquiry/);
+  assert.match(terms, /Indiana, United States.*mandatory consumer protections/);
   const icon = await readFile(join(dist, "social-card.jpg"));
   assert.equal(icon.readUInt16BE(0), 0xffd8);
 });

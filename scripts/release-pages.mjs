@@ -12,20 +12,22 @@ const related =
   '<nav aria-label="Help and legal"><a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a> · <a href="/notices/">Third-party Notices</a> · <a href="/support/">Support</a></nav>';
 
 export function releasePages(rawDate) {
-  const date = rawDate?.trim();
+  const date =
+    rawDate === undefined ? brand.releaseEffectiveDate : rawDate.trim();
   if (
-    date &&
-    (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !Number.isFinite(Date.parse(date)) ||
-      new Date(date).toISOString().slice(0, 10) !== date)
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(Date.parse(date)) ||
+    new Date(date).toISOString().slice(0, 10) !== date
   ) {
     throw new Error(
       "RELEASE_EFFECTIVE_DATE must be an approved date in YYYY-MM-DD format.",
     );
   }
-  const effective = date
-    ? `<p>Effective <time datetime="${date}">${date}</time></p>`
-    : "";
+  const displayDate = new Intl.DateTimeFormat("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(date));
+  const effective = `<p>Effective <time datetime="${date}">${displayDate}</time></p>`;
   return [
     [
       "/privacy/",
@@ -62,7 +64,7 @@ export function releasePages(rawDate) {
           ],
           [
             "Customer support",
-            `When you email ${contact}, we receive your email address, message and any information you provide. We use these to respond, investigate issues and improve the service. Avoid sending sensitive information or a complete workspace backup.`,
+            `When you email ${contact}, we receive your email address, message and any information you provide. We use these to respond, investigate issues and improve the service. We retain support correspondence for 12 months after resolving an inquiry, except when longer retention is reasonably necessary for legal, security or legitimate recordkeeping purposes. Avoid sending sensitive information or a complete workspace backup.`,
           ],
           [
             "Data security",
@@ -127,6 +129,10 @@ export function releasePages(rawDate) {
           [
             "Availability, warranties and liability",
             "The service may change, undergo maintenance or be unavailable. Results, uninterrupted access, and recovery of local records are not guaranteed. Nothing in these terms excludes mandatory consumer protections or liability that cannot lawfully be excluded.",
+          ],
+          [
+            "Governing law",
+            "The laws of Indiana, United States, govern these terms, subject to applicable mandatory consumer protections.",
           ],
           [
             "Changes and contact",
