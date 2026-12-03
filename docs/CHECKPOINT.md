@@ -35,3 +35,7 @@ Tested application commit `f859ead`. Goal routines, off-route audio and completi
 ## Pre-launch acceptance
 
 The release candidate is `daaa0bf` on `feature/lifecanvas-mvp`. The [acceptance report](PRELAUNCH-ACCEPTANCE.md) records the Pomodoro lifecycle, goal and timer refinements, date entry and Life Journey exports. Physical-device and listening checks remain open.
+
+## Consolidated pre-launch pass
+
+Application commit `2ebb2dc` adds audio refresh recovery, distraction-free immersive controls, goal lifecycle and a shared calendar. The [consolidated acceptance report](CONSOLIDATED-ACCEPTANCE.md) records verification, supporting evidence, deferred scope and manual limitations.

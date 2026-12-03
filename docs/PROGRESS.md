@@ -61,3 +61,7 @@ Added local Daily Wisdom, an opt-in Web Audio metronome, individually generated 
 ### Pre-launch acceptance
 
 Implemented Pomodoro cycles on the existing timestamp engine and refined goal routines, session completion, date entry and story posters. See the [acceptance report](PRELAUNCH-ACCEPTANCE.md) for commands, evidence and release checks.
+
+### Consolidated pre-launch pass
+
+Implemented and verified audio refresh recovery, immersive controls, goal lifecycle and shared date input. See [consolidated acceptance](CONSOLIDATED-ACCEPTANCE.md).
