@@ -53,7 +53,7 @@ test("applies each workspace theme across routes and immersive controls", async 
   await expect(page.getByLabel("Color theme")).toHaveValue("mono");
 });
 
-test("round-trips themed workspace records in the existing backup format", async ({
+test("imports legacy themed records and preserves them in backup v2", async ({
   page,
 }) => {
   const timestamp = Date.UTC(2026, 11, 1, 12);
@@ -121,9 +121,11 @@ test("round-trips themed workspace records in the existing backup format", async
   await expect(page.getByLabel("Color theme")).toHaveValue("lavender");
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup" }).click();
-  expect(
-    JSON.parse(await readFile((await (await pending).path())!, "utf8")),
-  ).toEqual(backup);
+  const exported = JSON.parse(
+    await readFile((await (await pending).path())!, "utf8"),
+  );
+  expect(exported.version).toBe(2);
+  expect(exported.workspace).toEqual(backup.workspace);
   await page.goto("/investments/");
   await expect(
     page.getByRole("heading", { name: "Learn Spanish" }),
