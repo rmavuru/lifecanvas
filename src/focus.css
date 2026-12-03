@@ -296,34 +296,35 @@
 
 .lc-focus-scene-intention,
 .lc-focus-live {
-  align-self: start;
   border-radius: 999px;
   font-size: 0.875rem;
-  max-width: min(440px, calc(100vw - 35px));
+  max-width: min(440px, 100%);
   overflow-wrap: anywhere;
   padding: 7px 13px;
-  position: absolute;
-}
-
-.lc-focus-scene-intention {
-  bottom: max(107px, calc(env(safe-area-inset-bottom) + 91px));
 }
 
 .lc-focus-live {
   align-items: center;
-  bottom: max(80px, calc(env(safe-area-inset-bottom) + 69px));
   display: flex;
   gap: 8px;
+  max-height: 30svh;
+  overflow-y: auto;
+}
+
+.lc-focus-footer {
+  bottom: max(clamp(16px, 4vh, 34px), calc(env(safe-area-inset-bottom) + 12px));
+  display: grid;
+  gap: 14px;
+  inset-inline: max(16px, env(safe-area-inset-left))
+    max(16px, env(safe-area-inset-right));
+  justify-items: center;
+  pointer-events: none;
+  position: absolute;
   z-index: 1;
 }
 
-.lc-focus-tools {
-  align-items: center;
-  bottom: max(clamp(16px, 4vh, 34px), calc(env(safe-area-inset-bottom) + 12px));
-  display: grid;
-  inset-inline: 10px;
-  justify-items: center;
-  position: absolute;
+.lc-focus-footer :is(.lc-focus-dock, .lc-focus-live) {
+  pointer-events: auto;
 }
 
 .lc-focus-dock {
@@ -818,7 +819,7 @@
     object-position: 50% 53%;
   }
 
-  .lc-focus-tools {
+  .lc-focus-footer {
     bottom: max(19px, calc(env(safe-area-inset-bottom) + 7px));
   }
 
@@ -860,8 +861,8 @@
     margin: 8px 0;
   }
 
-  .lc-focus-tools {
-    bottom: 7px;
+  .lc-focus-footer {
+    bottom: max(7px, calc(env(safe-area-inset-bottom) + 7px));
   }
 
   .lc-focus-actions {
@@ -1101,23 +1102,11 @@
   letter-spacing: 0.14em;
 }
 
-.lc-focus-scene:has(.lc-focus-completion) .lc-focus-scene-intention {
-  display: none;
-}
-
 [data-display-controls="edge"] {
   position: absolute;
   z-index: 1;
   inset-block-start: max(14px, env(safe-area-inset-top));
   inset-inline-end: max(14px, env(safe-area-inset-right));
-}
-
-.lc-focus-actions[data-quiet] .lc-focus-reset {
-  visibility: hidden;
-}
-
-.lc-focus-scene[data-immersive-quiet] :is(.lc-focus-actions, .lc-focus-icons) {
-  visibility: hidden;
 }
 
 .lc-focus-audio-recovery {
@@ -1136,6 +1125,54 @@
 }
 
 .lc-focus-scene[data-controls-quiet]
-  :is(.lc-focus-scene-name, .lc-focus-modes) {
+  :is(
+    .lc-focus-scene-name,
+    .lc-focus-modes,
+    .lc-focus-actions,
+    .lc-focus-icons,
+    .lc-focus-audio-recovery
+  ) {
   visibility: hidden;
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .lc-focus-scene,
+  .lc-focus-scene:fullscreen,
+  .lc-focus-scene.lc-focus-immersive {
+    --timer-height-cap: 17svh;
+    grid-template-rows: minmax(min-content, 1fr) auto;
+    padding: max(46px, calc(env(safe-area-inset-top) + 42px)) 16px
+      max(7px, calc(env(safe-area-inset-bottom) + 7px));
+    padding-inline: max(16px, env(safe-area-inset-left))
+      max(16px, env(safe-area-inset-right));
+    row-gap: 8px;
+  }
+
+  .lc-focus-modebar {
+    min-height: 0;
+  }
+
+  .lc-focus-center > .lc-focus-icons {
+    inset-block-start: max(6px, env(safe-area-inset-top));
+    inset-inline-end: max(16px, env(safe-area-inset-right));
+    margin: 0;
+    position: absolute;
+  }
+
+  .lc-focus-footer {
+    inset: auto;
+    position: relative;
+    width: 100%;
+  }
+
+  .lc-focus-footer:has(.lc-focus-scene-intention):has(
+      .lc-focus-live:not([hidden])
+    ) {
+    grid-template-columns: auto auto;
+    justify-content: center;
+  }
+
+  .lc-focus-footer .lc-focus-dock {
+    grid-column: 1 / -1;
+  }
 }

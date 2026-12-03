@@ -47,6 +47,7 @@ test("audio survives internal navigation and closes on pause, completion and res
   await page.getByRole("button", { name: "Start focus" }).click();
   await expect(root).toHaveAttribute("data-session-audio", "running");
   await page.clock.fastForward(10_000);
+  await page.getByRole("timer").hover();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(root).toHaveAttribute("data-session-audio", "closed");
   const paused = await timer.textContent();

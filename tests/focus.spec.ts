@@ -1,4 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { emptyWorkspace } from "../src/data";
+
+async function expectNoticeAboveTools(page: Page, message: string) {
+  const notice = page.getByRole("status").filter({ hasText: message });
+  const dock = page.getByRole("group", { name: "Focus tools" });
+  await expect(notice).toBeVisible();
+  await expect(dock).toBeVisible();
+  const box = await notice.locator("..").boundingBox();
+  const tools = await dock.boundingBox();
+  expect(box).not.toBeNull();
+  expect(tools).not.toBeNull();
+  const gap = tools!.y - (box!.y + box!.height);
+  expect(gap).toBeGreaterThanOrEqual(12);
+  expect(gap).toBeLessThanOrEqual(16);
+  return box!;
+}
 
 test("runs a Pomodoro break and saves a stopwatch session with a custom category", async ({
   page,
@@ -19,6 +35,7 @@ test("runs a Pomodoro break and saves a stopwatch session with a custom category
   await page.clock.fastForward(61_000);
   await expect(page.getByRole("button", { name: "Start focus" })).toBeVisible();
   await expect(page.getByText(/Focus 2 of 4/)).toBeVisible();
+  await expectNoticeAboveTools(page, "Break complete");
   await page.getByRole("button", { name: "Session history" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Deep work" }),
@@ -34,8 +51,10 @@ test("runs a Pomodoro break and saves a stopwatch session with a custom category
     page.getByRole("combobox", { name: "Category", exact: true }),
   ).toHaveValue("Drawing");
   await page.getByRole("button", { name: "Close panel" }).click();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   await page.getByRole("button", { name: "Start stopwatch" }).click();
   await page.clock.fastForward(10_000);
+  await page.getByRole("timer").hover();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(timer).toHaveText("00:10");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -153,7 +172,7 @@ test("surfaces Focus settings and opens the mixer from its utility page", async 
   ).toBeFocused();
 });
 
-test("favorites and appearance persist and auto-hide keeps pause and exit accessible", async ({
+test("favorites and appearance persist and normal controls hide and return with keyboard", async ({
   page,
 }) => {
   await page.clock.install();
@@ -170,7 +189,7 @@ test("favorites and appearance persist and auto-hide keeps pause and exit access
   await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Session settings" }).click();
   await page.getByLabel("Timer typography").selectOption("mono");
-  await page.getByLabel("Hide secondary controls during a session").check();
+  await page.getByLabel("Hide controls during a session").check();
   await page.getByLabel(/Gentle scene motion/).check();
   await page.getByRole("button", { name: "Close panel" }).click();
   await page.reload();
@@ -183,14 +202,26 @@ test("favorites and appearance persist and auto-hide keeps pause and exit access
   await page.getByRole("button", { name: "Close panel" }).click();
   await scene.focus();
   await page.keyboard.press("Space");
-  await page.clock.fastForward(5200);
+  await page.clock.fastForward(3100);
   await expect(page.getByRole("group", { name: "Focus tools" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Enter fullscreen" }),
+  ).toBeHidden();
+  await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Pause", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Enter fullscreen" }),
   ).toBeVisible();
+  await page.clock.fastForward(3100);
+  await expect(
+    page.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible();
+  await scene.focus();
   await page.keyboard.press("Space");
   await expect(
     page.getByRole("button", { name: "Resume", exact: true }),
@@ -281,6 +312,7 @@ test("immersive controls hide and reveal without moving the running timer", asyn
   await page.getByRole("button", { name: "Start focus", exact: true }).click();
   const timer = page.getByRole("timer");
   const pause = page.getByRole("button", { name: "Pause", exact: true });
+  await pause.hover();
   const visibleBox = await timer.boundingBox();
   await page.clock.fastForward(3500);
   await expect(pause).toBeHidden();
@@ -345,8 +377,8 @@ test.describe("touch presentation controls", () => {
     await timer.tap();
     await exit.tap();
     await expect(scene).toHaveAttribute("data-presentation", "workspace");
-    await page.clock.fastForward(5100);
-    await expect(pause).toBeVisible();
+    await page.clock.fastForward(3100);
+    await expect(pause).toBeHidden();
   });
 });
 
@@ -412,4 +444,95 @@ test("desktop exits hide all presentation controls and keyboard focus reveals th
   ).toBeVisible();
   await page.getByRole("button", { name: "Exit fullscreen" }).click();
   await expect(scene).toHaveAttribute("data-presentation", "workspace");
+});
+
+test.describe("goal-linked touch presentation", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("stacks a multiline notice above the dock and records the original goal once", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      Object.defineProperty(document, "fullscreenEnabled", { value: false });
+    });
+    await page.goto("/settings/");
+    const goals = ["Original goal", "Different goal"].map((title, index) => ({
+      id: String(index),
+      title,
+      targetHours: 5,
+      createdAt: 1760000000000,
+    }));
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "goals.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ version: 1, workspace: { ...emptyWorkspace, goals } }),
+      ),
+    });
+    await page.getByRole("button", { name: "Replace workspace" }).click();
+    await expect(page.getByText("Workspace restored.")).toBeVisible();
+    await page.goto("/investments/");
+    await page
+      .getByRole("button", { name: "Start focus for Original goal" })
+      .tap();
+    const badge = page.locator(".lc-focus-scene-intention");
+    const timer = page.getByRole("timer");
+    await expect(badge).toHaveText("Original goal");
+    await page.getByRole("button", { name: "5 min", exact: true }).tap();
+    await page.getByRole("button", { name: "Start focus", exact: true }).tap();
+    await page.getByRole("button", { name: "Enter fullscreen" }).tap();
+    await page.clock.fastForward(3100);
+    await expect(badge).toBeHidden();
+    await timer.tap();
+    await expect(badge).toHaveText("Original goal");
+    await page.getByRole("button", { name: "Exit fullscreen" }).tap();
+    await page.goto("/investments/");
+    await page
+      .getByRole("button", { name: "Start focus for Different goal" })
+      .tap();
+
+    const message =
+      "Finish or reset the current session before starting another goal.";
+    const portrait = await expectNoticeAboveTools(page, message);
+    expect(portrait.height).toBeGreaterThan(40);
+    await page.getByRole("button", { name: "Enter fullscreen" }).tap();
+    await page.setViewportSize({ width: 720, height: 320 });
+    const landscape = await expectNoticeAboveTools(page, message);
+    const pause = await page
+      .getByRole("button", { name: "Pause", exact: true })
+      .boundingBox();
+    expect(pause).not.toBeNull();
+    expect(pause!.y + pause!.height).toBeLessThan(landscape.y);
+    await page.getByRole("button", { name: "Ambient sounds" }).tap();
+    await page.clock.fastForward(3500);
+    await expect(
+      page.getByRole("dialog", { name: "Ambient sounds" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).tap();
+    await page.clock.fastForward(3100);
+    await expect(page.getByRole("group", { name: "Focus tools" })).toBeHidden();
+    await expect(badge).toBeHidden();
+    const settled = await page
+      .getByRole("status")
+      .filter({ hasText: message })
+      .locator("..")
+      .boundingBox();
+    expect(settled).not.toBeNull();
+    expect(320 - (settled!.y + settled!.height)).toBeGreaterThanOrEqual(7);
+    expect(320 - (settled!.y + settled!.height)).toBeLessThan(25);
+
+    await page.clock.fastForward(300_000);
+    await expect(
+      page.getByText("Session complete", { exact: true }),
+    ).toBeVisible();
+    await expect(badge).toHaveText("Original goal");
+    await page.goto("/investments/");
+    const history = page.getByRole("region", { name: "Recent sessions" });
+    await expect(history.getByRole("listitem")).toHaveCount(1);
+    await expect(history.getByText(/Original goal/)).toBeVisible();
+    await expect(history.getByText("05:00", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(history.getByRole("listitem")).toHaveCount(1);
+  });
 });
