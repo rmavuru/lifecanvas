@@ -170,7 +170,7 @@ test("exports, deletes and restores local profile data", async ({ page }) => {
   await page.getByRole("button", { name: "Delete all local data" }).click();
   await page.getByRole("button", { name: "Confirm deletion" }).click();
   await expect(page.getByRole("status")).toHaveText(
-    "LifeCanvas data cleared on this device.",
+    "LifeCanvas data cleared in this browser.",
   );
   await expect(page.getByLabel("Your name")).toHaveValue("");
   await page.locator('input[type="file"]').setInputFiles(path!);

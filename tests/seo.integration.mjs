@@ -157,3 +157,46 @@ test("the app shell exposes standalone install metadata and matching icons", asy
     );
   }
 });
+
+test("includes public notices, private draft placeholders and a real static 404 document", async (context) => {
+  const { dist, generate } = await fixture(context, origin);
+  await generate();
+  const notices = await htmlFor(dist, "/notices/");
+  const links = [...notices.matchAll(/href="\/licenses\/([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  for (const name of [
+    "react",
+    "react-dom",
+    "scheduler",
+    "lucide-react",
+    "vite",
+  ]) {
+    const filename = links.find((link) =>
+      new RegExp(`^${name}-[0-9]`).test(link),
+    );
+    assert.ok(filename, `Missing notice for ${name}`);
+    const installed = JSON.parse(
+      await readFile(`node_modules/${name}/package.json`, "utf8"),
+    );
+    assert.equal(filename, `${name}-${installed.version}.txt`);
+    assert.equal(
+      await readFile(join(dist, "licenses", filename), "utf8"),
+      await readFile(
+        `node_modules/${name}/${name === "vite" ? "LICENSE.md" : "LICENSE"}`,
+        "utf8",
+      ),
+    );
+  }
+  for (const font of ["inter", "fraunces"])
+    assert.match(
+      await readFile(join(dist, "licenses", `${font}-OFL.txt`), "utf8"),
+      /SIL OPEN FONT LICENSE/i,
+    );
+  for (const route of ["privacy", "terms", "support"])
+    assert.match(await htmlFor(dist, route), /noindex,follow/);
+  assert.match(
+    await readFile(join(dist, "404.html"), "utf8"),
+    /Page not found/,
+  );
+});

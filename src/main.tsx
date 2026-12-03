@@ -1,3 +1,11 @@
+import {
+  backupLimit,
+  focusStorageKey,
+  generationKey,
+  goalViewKey,
+  readLocal,
+  reminderKey,
+} from "./local-preferences";
 import brand from "./brand.json";
 import { workspaceThemes } from "./data";
 import "@fontsource-variable/inter";
@@ -24,11 +32,11 @@ import {
   Sprout,
   X,
 } from "lucide-react";
-import { Focus, FOCUS_STORAGE_KEY } from "./Focus";
+import { exportFocus, Focus, idleFocusBackup, portableFocus } from "./Focus";
 import {
   addSession,
   emptyWorkspace,
-  loadWorkspace,
+  loadWorkspaceState,
   parseBackup,
   updateWorkspace,
 } from "./data";
@@ -61,13 +69,19 @@ function useWorkspace() {
   const [storageError, setStorageError] = useState(false);
   const channel = useRef<BroadcastChannel | null>(null);
   const writeSequence = useRef(0);
+  const generationRef = useRef<string | undefined>(undefined);
+  const [generation, setGeneration] = useState("");
   useEffect(() => {
     let active = true;
     const refresh = async () => {
       const sequence = writeSequence.current;
       try {
-        const stored = await loadWorkspace();
-        if (active && sequence === writeSequence.current) setWorkspace(stored);
+        const stored = await loadWorkspaceState();
+        if (active && sequence === writeSequence.current) {
+          generationRef.current = stored.generation;
+          setGeneration(stored.generation);
+          setWorkspace(stored.workspace);
+        }
       } catch {
         if (active) setStorageError(true);
       } finally {
@@ -81,18 +95,30 @@ function useWorkspace() {
         void refresh();
       };
     }
+    const refreshFromStorage = (event: StorageEvent) => {
+      if (event.key === generationKey) void refresh();
+    };
+    const refreshVisible = () => {
+      if (!document.hidden) void refresh();
+    };
+    window.addEventListener("storage", refreshFromStorage);
+    document.addEventListener("visibilitychange", refreshVisible);
     return () => {
       active = false;
+      window.removeEventListener("storage", refreshFromStorage);
+      document.removeEventListener("visibilitychange", refreshVisible);
       channel.current?.close();
       channel.current = null;
     };
   }, []);
   const update = useCallback(
     async (change: (workspace: Workspace) => Workspace, optimistic = true) => {
+      const expected = generationRef.current;
+      if (expected === undefined || expected !== generation) return false;
       const sequence = ++writeSequence.current;
       if (optimistic) setWorkspace(change);
       try {
-        const stored = await updateWorkspace(change);
+        const stored = await updateWorkspace(change, expected);
         if (sequence === writeSequence.current) setWorkspace(stored);
         channel.current?.postMessage("updated");
         return true;
@@ -101,16 +127,51 @@ function useWorkspace() {
         return false;
       }
     },
-    [],
+    [generation],
   );
-  return { workspace, ready, storageError, update };
+  async function replace(
+    next: Workspace,
+    focus?: ReturnType<typeof portableFocus>,
+    list?: "grid" | "list",
+  ) {
+    const expected = generationRef.current;
+    if (expected === undefined) return "failed";
+    const sequence = ++writeSequence.current;
+    const revision = crypto.randomUUID();
+    try {
+      await updateWorkspace(() => next, expected, revision);
+    } catch {
+      setStorageError(true);
+      return "failed";
+    }
+    let complete = true;
+    try {
+      for (const key of [focusStorageKey, goalViewKey, reminderKey])
+        localStorage.removeItem(key);
+      if (focus)
+        localStorage.setItem(
+          focusStorageKey,
+          JSON.stringify(idleFocusBackup(focus, revision)),
+        );
+      if (list) localStorage.setItem(goalViewKey, list);
+      localStorage.setItem(generationKey, revision);
+    } catch {
+      complete = false;
+    }
+    generationRef.current = revision;
+    writeSequence.current = Math.max(sequence, writeSequence.current) + 1;
+    setGeneration(revision);
+    setWorkspace(next);
+    channel.current?.postMessage("updated");
+    return complete ? "saved" : "partial";
+  }
+  return { workspace, generation, ready, storageError, update, replace };
 }
 
 function App() {
   const [page, setPage] = useState(pageFromLocation);
   const [focusNavExpanded, setFocusNavExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [focusKey, setFocusKey] = useState(0);
   const [immersive, setImmersive] = useState(false);
   const [hiddenCompletion, setHiddenCompletion] = useState("");
   const [goalRequest, setGoalRequest] = useState<{
@@ -119,7 +180,8 @@ function App() {
     minutes?: number;
   }>();
   const goalRequestSequence = useRef(0);
-  const { workspace, ready, storageError, update } = useWorkspace();
+  const { workspace, generation, ready, storageError, update, replace } =
+    useWorkspace();
   const main = useRef<HTMLElement>(null);
   const menu = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLDivElement>(null);
@@ -369,7 +431,8 @@ function App() {
           <>
             <div hidden={page !== "focus"}>
               <Focus
-                key={focusKey}
+                key={generation}
+                generation={generation}
                 sessions={workspace.sessions}
                 goals={workspace.goals}
                 onSession={saveSession}
@@ -382,6 +445,7 @@ function App() {
               />
             </div>
             <Suspense
+              key={generation}
               fallback={
                 <p role="status" className="workspace-loading">
                   Opening this page…
@@ -456,11 +520,13 @@ function App() {
             {page === "settings" && (
               <Settings
                 workspace={workspace}
+                generation={generation}
+                replace={replace}
                 update={update}
                 resetFocus={() => {
                   setGoalRequest(undefined);
                   setImmersive(false);
-                  setFocusKey((key) => key + 1);
+                  setHiddenCompletion("");
                 }}
               />
             )}
@@ -473,23 +539,101 @@ function App() {
 
 function Settings({
   workspace,
+  generation,
+  replace,
   update,
   resetFocus,
 }: {
   workspace: Workspace;
+  generation: string;
+  replace: (
+    workspace: Workspace,
+    focus?: ReturnType<typeof portableFocus>,
+    list?: "grid" | "list",
+  ) => Promise<string>;
   update: (change: (workspace: Workspace) => Workspace) => Promise<boolean>;
   resetFocus: () => void;
 }) {
   const [status, setStatus] = useState("");
-  const [pending, setPending] = useState<Workspace | null>(null);
+  const [pending, setPending] = useState<{
+    workspace: Workspace;
+    focus?: ReturnType<typeof portableFocus>;
+    list?: "grid" | "list";
+  } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [reminder, setReminder] = useState(() => readLocal(reminderKey));
+  let active = false;
+  try {
+    active =
+      JSON.parse(readLocal(focusStorageKey) ?? "null")?.timer?.status ===
+      "running";
+  } catch {
+    // Malformed local preferences do not prevent workspace backups.
+  }
+  const now = new Date().getTime();
+  const remind =
+    !active &&
+    reminder !== "off" &&
+    Number(reminder) > 0 &&
+    now - Number(reminder) >= 30 * 86_400_000;
+
+  function updateReminder(value: string) {
+    try {
+      localStorage.setItem(reminderKey, value);
+      setReminder(value);
+    } catch {
+      setStatus(
+        "Browser storage could not save your backup reminder preference.",
+      );
+    }
+  }
+
+  useEffect(() => {
+    try {
+      if (!readLocal(reminderKey))
+        localStorage.setItem(reminderKey, String(Date.now()));
+    } catch {
+      // The workspace remains available when reminder storage is disabled.
+    }
+  }, [generation]);
 
   function download() {
+    let focus: ReturnType<typeof exportFocus>;
+    try {
+      focus = exportFocus(generation);
+    } catch {
+      setStatus(
+        "Focus preferences contain an invalid value. Your saved workspace was kept.",
+      );
+      return;
+    }
     const file = new Blob(
-      [JSON.stringify({ version: 1, workspace }, null, 2)],
+      [
+        JSON.stringify({
+          version: 2,
+          workspace,
+          focus,
+          goalView: readLocal(goalViewKey) === "list" ? "list" : "grid",
+        }),
+      ],
       { type: "application/json" },
     );
+    if (file.size > backupLimit) {
+      setStatus(
+        "This workspace exceeds the 20 MiB backup limit. Keep the original browser data and contact support before migrating.",
+      );
+      return;
+    }
+    try {
+      parseBackup({ version: 1, workspace });
+    } catch {
+      setStatus(
+        "This workspace exceeds the supported backup record limits or contains invalid records. Keep the original browser data.",
+      );
+      return;
+    }
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
@@ -497,6 +641,7 @@ function Settings({
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setStatus("Your workspace backup was prepared.");
+    if (reminder !== "off") updateReminder(String(Date.now()));
   }
 
   async function readFile(event: ChangeEvent<HTMLInputElement>) {
@@ -505,10 +650,23 @@ function Settings({
     if (!file) return;
     setPending(null);
     try {
-      if (file.size > 20 * 1024 * 1024)
-        throw new Error("Choose a backup smaller than 20 MB.");
-      const restored = parseBackup(JSON.parse(await file.text()));
-      setPending(restored);
+      if (file.size > backupLimit)
+        throw new Error("Choose a backup of 20 MiB or less.");
+      const input = JSON.parse(await file.text());
+      const workspace = parseBackup(
+        input?.version === 2
+          ? { version: 1, workspace: input.workspace }
+          : input,
+      );
+      if (input.version === 2 && !["grid", "list"].includes(input.goalView))
+        throw new Error("Invalid backup goal layout.");
+      setPending({
+        workspace,
+        ...(input.version === 2 && {
+          focus: portableFocus(input.focus),
+          list: input.goalView,
+        }),
+      });
       setStatus("");
     } catch (error) {
       setStatus(
@@ -521,33 +679,46 @@ function Settings({
     }
   }
 
-  async function deleteData() {
-    setConfirmDelete(false);
-    const saved = await update(() => emptyWorkspace);
-    if (!saved) {
+  async function replaceData(backup?: NonNullable<typeof pending>) {
+    if (busy) return;
+    setBusy(true);
+    let focus = backup?.focus;
+    let list = backup?.list;
+    if (backup && !focus) {
+      // Version 1 had no preference payload. Keep the receiving browser's settings.
+      try {
+        focus = exportFocus(generation);
+        list = readLocal(goalViewKey) === "list" ? "list" : "grid";
+      } catch {
+        setBusy(false);
+        setStatus(
+          "Focus preferences contain an invalid value. Your saved workspace was kept.",
+        );
+        return;
+      }
+    }
+    const result = await replace(
+      backup?.workspace ?? emptyWorkspace,
+      focus,
+      list,
+    );
+    setBusy(false);
+    if (result === "failed") {
       setStatus(
-        "The change only applies to this tab. Browser storage was unavailable.",
+        "Browser storage could not save the change. Your saved workspace was not replaced.",
       );
       return;
     }
-    try {
-      localStorage.removeItem(FOCUS_STORAGE_KEY);
-      setStatus(`${brand.name} data cleared on this device.`);
-    } catch {
-      setStatus(
-        "Workspace cleared. This browser denied access to temporary Focus settings.",
-      );
-    }
-    resetFocus();
-  }
-
-  async function importData(backup: Workspace) {
     setPending(null);
-    const saved = await update(() => backup);
+    setConfirmDelete(false);
+    setReminder(null);
+    resetFocus();
     setStatus(
-      saved
-        ? "Workspace restored."
-        : "The change only applies to this tab. Browser storage was unavailable.",
+      result === "partial"
+        ? "Workspace updated. Browser storage blocked changes to local preferences."
+        : backup
+          ? "Workspace restored."
+          : `${brand.name} data cleared in this browser.`,
     );
   }
 
@@ -595,8 +766,13 @@ function Settings({
       <section className="settings-section" aria-labelledby="local-data">
         <h2 id="local-data">Your local data</h2>
         <p>
-          Backups contain your saved sessions, goals, profile, countdowns and
-          theme. Active timers and Focus Studio preferences are device-specific.
+          Your workspace is stored in this browser. It does not sync across
+          devices. Clearing browser data can permanently remove it.
+        </p>
+        <p>
+          Backups include saved records, theme, goal layout and supported Focus
+          settings. Running timers, unsaved sessions and backup reminders are
+          excluded.
         </p>
         <div className="button-row">
           <button type="button" className="primary-button" onClick={download}>
@@ -615,19 +791,41 @@ function Settings({
             hidden
           />
         </div>
+        {remind && (
+          <div className="settings-confirm">
+            <p>
+              It has been at least 30 days since your last backup or reminder.
+            </p>
+            <button type="button" onClick={() => updateReminder(String(now))}>
+              Dismiss reminder
+            </button>
+          </div>
+        )}
+        <label className="settings-label">
+          <input
+            type="checkbox"
+            checked={reminder !== "off"}
+            onChange={(event) =>
+              updateReminder(event.target.checked ? String(now) : "off")
+            }
+          />
+          Show periodic backup reminders in Settings
+        </label>
         {pending && (
           <div className="settings-confirm">
             <p>
               Replace your current workspace with this backup? It contains{" "}
-              {pending.sessions.length} sessions, {pending.goals.length} goals,
-              and {pending.events.length} countdowns.
+              {pending.workspace.sessions.length} sessions,{" "}
+              {pending.workspace.goals.length} goals, and{" "}
+              {pending.workspace.events.length} countdowns.
             </p>
             <div className="button-row">
               <button
                 type="button"
                 className="primary-button"
+                disabled={busy}
                 onClick={() => {
-                  void importData(pending);
+                  void replaceData(pending);
                 }}
               >
                 Replace workspace
@@ -642,16 +840,18 @@ function Settings({
       <section className="settings-section" aria-labelledby="clear-data">
         <h2 id="clear-data">Clear workspace</h2>
         <p>
-          Remove your sessions, personal records and preferences from this
-          browser. Export a backup first if you want to keep them.
+          Remove sessions, personal records and preferences from this browser
+          and stop any active Focus session. Downloaded backups, posters and
+          previously shared links remain independent copies.
         </p>
         {confirmDelete ? (
           <div className="button-row">
             <button
               type="button"
               className="danger-button"
+              disabled={busy}
               onClick={() => {
-                void deleteData();
+                void replaceData();
               }}
             >
               Confirm deletion
@@ -670,6 +870,12 @@ function Settings({
           </button>
         )}
       </section>
+      <nav aria-label="About and support" className="button-row">
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/notices/">Third-party notices</a>
+        <a href="/support/">Support</a>
+      </nav>
       {status && <p role="status">{status}</p>}
     </>
   );

@@ -250,32 +250,52 @@ function openDatabase() {
   return connection;
 }
 
-export async function loadWorkspace(): Promise<Workspace> {
+export async function loadWorkspaceState() {
   const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const request = db
-      .transaction("workspace")
-      .objectStore("workspace")
-      .get("current");
-    request.onsuccess = () => resolve(request.result ?? emptyWorkspace);
-    request.onerror = () => reject(request.error);
-  });
+  return new Promise<{ workspace: Workspace; generation: string }>(
+    (resolve, reject) => {
+      const transaction = db.transaction("workspace");
+      const store = transaction.objectStore("workspace");
+      const data = store.get("current");
+      const epoch = store.get("generation");
+      transaction.oncomplete = () =>
+        resolve({
+          workspace: data.result ?? emptyWorkspace,
+          generation: epoch.result ?? "",
+        });
+      transaction.onabort = () => reject(transaction.error);
+    },
+  );
+}
+
+export async function loadWorkspace(): Promise<Workspace> {
+  return (await loadWorkspaceState()).workspace;
 }
 
 export async function updateWorkspace(
   update: (workspace: Workspace) => Workspace,
+  expectedGeneration?: string,
+  replacementGeneration?: string,
 ): Promise<Workspace> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction("workspace", "readwrite");
     const store = transaction.objectStore("workspace");
+    const epoch = store.get("generation");
     const request = store.get("current");
     let next: Workspace;
     let updateError: unknown;
     request.onsuccess = () => {
       try {
+        if (
+          expectedGeneration !== undefined &&
+          expectedGeneration !== (epoch.result ?? "")
+        )
+          throw new Error("The workspace changed in another tab.");
         next = update(request.result ?? emptyWorkspace);
         store.put(next, "current");
+        if (replacementGeneration !== undefined)
+          store.put(replacementGeneration, "generation");
       } catch (error) {
         updateError = error;
         transaction.abort();

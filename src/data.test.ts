@@ -107,3 +107,21 @@ describe("IndexedDB integration", () => {
     expect(await loadWorkspace()).toEqual(emptyWorkspace);
   });
 });
+
+it("rejects queued writes from a replaced workspace generation", async () => {
+  await updateWorkspace(() => emptyWorkspace, undefined, "old");
+  await updateWorkspace(() => emptyWorkspace, "old", "new");
+  await expect(
+    updateWorkspace(
+      (workspace) =>
+        addSession(workspace, {
+          id: "stale",
+          completedAt: 1000,
+          durationMs: 60_000,
+          category: "Deep work",
+        }),
+      "old",
+    ),
+  ).rejects.toThrow("workspace changed");
+  expect(await loadWorkspace()).toEqual(emptyWorkspace);
+});

@@ -1,3 +1,4 @@
+import { goalViewKey, readLocal } from "./local-preferences";
 import { goalDuration, goalPercent, goalTargetHours } from "./goal-time";
 import { DateField } from "./DateCalendar";
 import { BirthDateField } from "./BirthDateField";
@@ -1072,7 +1073,7 @@ function Investments({
     "Active",
   );
   const [listView, setListView] = useState(
-    () => localStorage.getItem("lifecanvas.goal-view") === "list",
+    () => readLocal(goalViewKey) === "list",
   );
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -1393,10 +1394,7 @@ function Investments({
                     onClick={() => {
                       setListView(value === "List");
                       try {
-                        localStorage.setItem(
-                          "lifecanvas.goal-view",
-                          value.toLowerCase(),
-                        );
+                        localStorage.setItem(goalViewKey, value.toLowerCase());
                       } catch {
                         /* Use the selected view for this visit. */
                       }

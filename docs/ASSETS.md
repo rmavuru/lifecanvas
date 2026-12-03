@@ -40,3 +40,16 @@ Daily Wisdom contains 18 pieces of original LifeCanvas wording. Source-based ent
 
 - The five metronome voices and completion chime are original procedural Web Audio sounds in `src/metronome.ts` and `src/ambient.ts`. No recordings or third-party samples are shipped. Wooden Pendulum and Antique Clock alternate modal resonances across a two-beat loop. Listening preference and comfort require owner review.
 - The three BetterDays concept marks under `docs/brand/` were drawn for this review. They are reference assets outside the running application.
+
+## Production redistribution inventory
+
+`npm run build` reads the installed package versions and full license texts from the lockfile-resolved installation. The generated `/notices/` links to React, React DOM and Scheduler (MIT), Lucide (ISC with applicable Feather MIT text), and Vite (build-tool and client helper provenance). Existing Inter and Fraunces OFL 1.1 notices ship under `/licenses/`. The notices describe third-party material and do not grant a license to LifeCanvas.
+
+| Asset                                          | Location and source                                                                     | Commercial review                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Eight generated environments and derivatives   | `public/environments/`, original project generations listed above                       | Account terms, provenance and commercial approval require owner confirmation             |
+| Social image                                   | `public/social-card.jpg`, derivative of generated Misty Forest and project wordmark     | Same approval as the scene                                                               |
+| Inter and Fraunces                             | Locally distributed Fontsource files, versions resolved by lockfile                     | OFL 1.1 with corresponding notices shipped                                               |
+| App icons and illustrations                    | `public/icon.svg`, install PNGs derived from that original, CSS motifs generated in app | Project-authored per repository; confirm publishing ownership                            |
+| Ambient sound, metronome and completion effect | Original procedural synthesis in `src/ambient.ts` and `src/metronome.ts`                | No external sample or recordings identified                                              |
+| Daily Wisdom                                   | Original wording and labeled paraphrases with references in `src/wisdom.ts`             | Review attribution and consent settings. No modern translation redistribution identified |

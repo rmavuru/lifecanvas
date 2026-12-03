@@ -1,3 +1,4 @@
+import { focusStorageKey, generationKey, readLocal } from "./local-preferences";
 import {
   advanceCycle,
   defaultCycleOptions,
@@ -136,7 +137,7 @@ const modeLabels: Record<Mode, string> = {
   clock: "Clock",
 };
 const defaultCategories = presets.map(([, label]) => label);
-export const FOCUS_STORAGE_KEY = "lifecanvas.focus.v1";
+const FOCUS_STORAGE_KEY = focusStorageKey;
 const duration = (raw: unknown, fallback: number) => {
   const number = Number(raw);
   return Number.isInteger(number) && number >= 1 && number <= 180
@@ -206,13 +207,114 @@ function defaultPreferences(): Preferences {
   };
 }
 
-function storagePreferences(): Preferences {
+export function portableFocus(input: unknown) {
+  if (!input || typeof input !== "object")
+    throw new Error("Invalid Focus preferences.");
+  const value = input as Partial<Preferences> & { mode?: Mode };
+  const defaults = defaultPreferences();
+  const number = (
+    candidate: unknown,
+    min: number,
+    max: number,
+    fallback: number,
+  ) => {
+    if (candidate === undefined) return fallback;
+    if (
+      typeof candidate !== "number" ||
+      !Number.isFinite(candidate) ||
+      candidate < min ||
+      candidate > max
+    )
+      throw new Error("Invalid Focus preference value.");
+    return candidate;
+  };
+  const flag = (candidate: unknown, fallback: boolean) => {
+    if (candidate === undefined) return fallback;
+    if (typeof candidate !== "boolean")
+      throw new Error("Invalid Focus preference flag.");
+    return candidate;
+  };
+  const mode = value.mode ?? defaults.timer.mode;
+  if (!modes.includes(mode)) throw new Error("Invalid Focus mode.");
+  const levels = { ...defaults.levels };
+  for (const [key] of sounds)
+    levels[key] = number(value.levels?.[key], 0, 100, levels[key]);
+  const environment = value.environment ?? defaults.environment;
+  if (!environments.some(([key]) => key === environment))
+    throw new Error("Invalid Focus environment.");
+  const work = number(value.work, 1 / 60, 180, defaults.work);
+  return {
+    mode,
+    work,
+    environment,
+    levels,
+    countdown: number(value.countdown, 1 / 60, 180, 25),
+    rest: number(value.rest, 1 / 60, 180, defaults.rest),
+    longRest: number(value.longRest, 1 / 60, 180, defaults.longRest),
+    workPerLongRest: Math.round(
+      number(value.workPerLongRest, 1, 12, defaults.workPerLongRest),
+    ),
+    cycleOptions: {
+      startBreaks: flag(value.cycleOptions?.startBreaks, true),
+      startFocus: flag(value.cycleOptions?.startFocus, false),
+      repeat: flag(value.cycleOptions?.repeat, false),
+      sound: flag(value.cycleOptions?.sound, true),
+    },
+    volume: number(value.volume, 0, 100, defaults.volume),
+    chimeVolume: number(value.chimeVolume, 0, 100, defaults.chimeVolume),
+    mute: flag(value.mute, defaults.mute),
+    motion: flag(value.motion, defaults.motion),
+    autoHide: flag(value.autoHide, defaults.autoHide),
+    dim: number(value.dim, 0, 65, defaults.dim),
+    timerScale: number(value.timerScale, 80, 115, defaults.timerScale),
+    timerFont:
+      timerFonts.find(([key]) => key === value.timerFont)?.[0] ??
+      defaults.timerFont,
+    timerSize:
+      timerSizes.find((key) => key === value.timerSize) ?? defaults.timerSize,
+    metronome: normalizeMetronome(value.metronome),
+    favorites: environments
+      .filter(
+        ([key]) =>
+          Array.isArray(value.favorites) && value.favorites.includes(key),
+      )
+      .map(([key]) => key),
+  };
+}
+
+export function exportFocus(generation: string) {
+  const stored = storagePreferences(generation);
+  return portableFocus({ ...stored, mode: stored.timer.mode });
+}
+
+export function idleFocusBackup(
+  value: ReturnType<typeof portableFocus>,
+  generation: string,
+) {
+  return {
+    ...defaultPreferences(),
+    ...value,
+    generation,
+    timer: newTimer(
+      value.mode,
+      "work",
+      value.mode === "timer" ? value.countdown : value.work,
+    ),
+  };
+}
+
+function storagePreferences(generation: string): Preferences {
   const defaults = defaultPreferences();
   try {
     const value = JSON.parse(
       localStorage.getItem(FOCUS_STORAGE_KEY) || "null",
-    ) as Preferences | null;
-    if (!value || !value.timer || !modes.includes(value.timer.mode))
+    ) as (Preferences & { generation?: string }) | null;
+    if (
+      !value ||
+      (value.generation ?? "") !== generation ||
+      !value.timer ||
+      !modes.includes(value.timer.mode)
+    )
       return defaults;
     return {
       ...defaults,
@@ -236,8 +338,8 @@ function storagePreferences(): Preferences {
   }
 }
 
-function initialPreferences(): Preferences {
-  const stored = storagePreferences();
+function initialPreferences(generation: string): Preferences {
+  const stored = storagePreferences(generation);
   const params = new URLSearchParams(location.search);
   const routeMode = modes.find((mode) => mode === params.get("mode"));
   const preset = presets.find(([key]) => key === params.get("preset"));
@@ -284,6 +386,7 @@ const fullDateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "full",
 });
 export function Focus({
+  generation,
   sessions,
   goals,
   onSession,
@@ -294,6 +397,7 @@ export function Focus({
   visible = true,
   wisdom,
 }: {
+  generation: string;
   sessions: FocusRecord[];
   goals: Goal[];
   onChangeSession: (
@@ -307,7 +411,10 @@ export function Focus({
   visible?: boolean;
   wisdom?: WisdomSettings;
 }) {
-  const [preferences, setPreferences] = useState(initialPreferences);
+  const [preferences, setPreferences] = useState(() =>
+    initialPreferences(generation),
+  );
+  const initialFocus = useRef(preferences);
   const [now, setNow] = useState(Date.now);
   const [minimal, setMinimal] = useState(false);
   const [full, setFull] = useState(false);
@@ -558,12 +665,18 @@ export function Focus({
 
   useEffect(() => {
     try {
-      localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify(preferences));
+      if ((readLocal(generationKey) ?? "") !== generation) return;
+      if (initialFocus.current === preferences && !readLocal(focusStorageKey))
+        return;
+      localStorage.setItem(
+        FOCUS_STORAGE_KEY,
+        JSON.stringify({ ...preferences, generation }),
+      );
       setStorageIssue(false);
     } catch {
       setStorageIssue(true);
     }
-  }, [preferences]);
+  }, [preferences, generation]);
 
   useEffect(() => {
     const resetFromTab = (event: StorageEvent) => {

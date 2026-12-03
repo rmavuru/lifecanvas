@@ -1,6 +1,7 @@
 import brand from "../src/brand.json" with { type: "json" };
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { pages } from "./seo-pages.mjs";
 
 const base = process.env.SITE_URL?.trim();
@@ -106,7 +107,7 @@ function layout(meta, content) {
       <nav aria-label="Primary"><a href="/tools/">All tools</a> <a href="/focus/">Focus Studio</a></nav>
     </header>
     <main id="content">${content}</main>
-    <footer class="site-footer"><a href="/">${escape(brand.name)}</a><span>${escape(brand.tagline)}</span></footer>
+    <footer class="site-footer"><a href="/">${escape(brand.name)}</a><span>${escape(brand.tagline)}</span><nav aria-label="About and support"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/notices/">Notices</a> · <a href="/support/">Support</a></nav></footer>
   </body>
 </html>
 `;
@@ -132,12 +133,18 @@ const cleanShell = (await readFile(join(out, "index.html"), "utf8"))
 await Promise.all([
   writePage(
     "/",
-    withMetadata(cleanShell, {
-      title: rootTitle,
-      description: rootDescription,
-      path: "/",
-      application: true,
-    }),
+    withMetadata(
+      cleanShell.replace(
+        "</body>",
+        `<noscript><main><h1>${escape(brand.name)}</h1><p>${escape(rootDescription)}</p><p><a href="/tools/">Browse free tools</a> or enable JavaScript to open your workspace.</p></main></noscript></body>`,
+      ),
+      {
+        title: rootTitle,
+        description: rootDescription,
+        path: "/",
+        application: true,
+      },
+    ),
   ),
   ...appRoutes.map(([path, title]) =>
     writePage(
@@ -212,6 +219,78 @@ await Promise.all([
     ),
   ),
 ]);
+
+const notices = await Promise.all(
+  ["react", "react-dom", "scheduler", "lucide-react", "vite"].map(
+    async (name) => {
+      const folder = fileURLToPath(
+        new URL(`../node_modules/${name}/`, import.meta.url),
+      );
+      const pkg = JSON.parse(
+        await readFile(join(folder, "package.json"), "utf8"),
+      );
+      const license = await readFile(
+        join(folder, name === "vite" ? "LICENSE.md" : "LICENSE"),
+        "utf8",
+      );
+      await writeFile(
+        join(out, "licenses", `${name}-${pkg.version}.txt`),
+        license,
+      );
+      return `<li><a href="/licenses/${name}-${pkg.version}.txt">${name} ${pkg.version}</a></li>`;
+    },
+  ),
+);
+const infoPages = [
+  [
+    "/notices/",
+    "Third-party notices",
+    `<p>Notices for bundled software and the frontend build helper. The Lucide notice includes applicable Feather terms.</p><ul>${notices.join("")}<li><a href="/licenses/inter-OFL.txt">Inter, SIL OFL 1.1</a></li><li><a href="/licenses/fraunces-OFL.txt">Fraunces, SIL OFL 1.1</a></li></ul>`,
+  ],
+  [
+    "/privacy/",
+    "Privacy",
+    "<p>Your workspace is stored in this browser. It does not sync across devices. Clearing browser data can remove your workspace. Settings lets you export a backup or clear your local data. Downloaded files and shared links remain separate copies.</p><p>The public-launch privacy policy is awaiting owner approval.</p>",
+  ],
+  [
+    "/terms/",
+    "Terms",
+    "<p>The public-launch terms are awaiting owner approval.</p>",
+  ],
+  [
+    "/support/",
+    "Support",
+    '<p>A public support contact is awaiting owner approval. To protect your records before switching browsers or devices, export a backup from <a href="/settings/">Settings</a>.</p>',
+  ],
+];
+await Promise.all(
+  infoPages.map(([path, title, content]) =>
+    writePage(
+      path,
+      layout(
+        {
+          title: `${title} | ${brand.name}`,
+          description: title,
+          path,
+          noindex: true,
+        },
+        `<h1>${title}</h1>${content}`,
+      ),
+    ),
+  ),
+);
+await writeFile(
+  join(out, "404.html"),
+  layout(
+    {
+      title: "Page not found",
+      description: "This address could not be found.",
+      path: "/404.html",
+      noindex: true,
+    },
+    '<h1>Page not found</h1><p><a href="/">Return to LifeCanvas</a> or <a href="/tools/">browse the tools</a>.</p>',
+  ),
+);
 
 const indexPaths = ["/", "/tools/", ...pages.map(({ slug }) => toolPath(slug))];
 await writeFile(
