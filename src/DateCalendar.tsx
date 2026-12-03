@@ -107,6 +107,7 @@ export function DateField({
   required,
   timed = false,
   describedBy,
+  name,
 }: {
   label: string;
   value: string;
@@ -116,6 +117,7 @@ export function DateField({
   required?: boolean;
   timed?: boolean;
   describedBy?: string;
+  name?: string;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -143,6 +145,7 @@ export function DateField({
         {label}
         <input
           type={timed ? "datetime-local" : "date"}
+          name={name}
           value={value}
           min={min}
           max={max}

@@ -1,4 +1,4 @@
-import { pasteLocalDate } from "./date-entry";
+import { DateField } from "./DateCalendar";
 import { useMemo, useState } from "react";
 import { civilDate, localDate } from "./calendar";
 import type { FocusRecord, Goal } from "./data";
@@ -76,40 +76,22 @@ export function SessionHistory({
       <h2>{all ? "Session history" : "Recent sessions"}</h2>
       {all && (
         <div className="retention-actions history-filters">
-          <label>
-            From
-            <input
-              type="date"
-              onPaste={(event) =>
-                pasteLocalDate(event, (value) => {
-                  setFrom(value);
-                  setPage(0);
-                })
-              }
-              value={from}
-              onChange={(event) => {
-                setFrom(event.target.value);
-                setPage(0);
-              }}
-            />
-          </label>
-          <label>
-            Through
-            <input
-              type="date"
-              onPaste={(event) =>
-                pasteLocalDate(event, (value) => {
-                  setThrough(value);
-                  setPage(0);
-                })
-              }
-              value={through}
-              onChange={(event) => {
-                setThrough(event.target.value);
-                setPage(0);
-              }}
-            />
-          </label>
+          <DateField
+            label="From"
+            value={from}
+            onChange={(value) => {
+              setFrom(value);
+              setPage(0);
+            }}
+          />
+          <DateField
+            label="Through"
+            value={through}
+            onChange={(value) => {
+              setThrough(value);
+              setPage(0);
+            }}
+          />
           <label>
             Activity
             <input
@@ -259,16 +241,10 @@ export function SessionHistory({
                       maxLength={100}
                     />
                   </label>
-                  <label>
-                    Session date
-                    <input
-                      required
-                      name="date"
-                      type="date"
-                      onPaste={(event) => pasteLocalDate(event)}
-                      defaultValue={localDate(new Date(item.completedAt))}
-                    />
-                  </label>
+                  <HistoryEditDate
+                    key={item.id}
+                    initial={localDate(new Date(item.completedAt))}
+                  />
                   <label>
                     Duration in seconds
                     <input
@@ -349,5 +325,18 @@ export function SessionHistory({
         </button>
       )}
     </section>
+  );
+}
+
+function HistoryEditDate({ initial }: { initial: string }) {
+  const [date, setDate] = useState(initial);
+  return (
+    <DateField
+      label="Session date"
+      name="date"
+      value={date}
+      onChange={setDate}
+      required
+    />
   );
 }
