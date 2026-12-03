@@ -296,3 +296,120 @@ test("immersive controls hide and reveal without moving the running timer", asyn
     page.getByRole("button", { name: "Resume", exact: true }),
   ).toBeVisible();
 });
+
+test.describe("touch presentation controls", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("taps reveal fullscreen fallback controls for a fresh inactivity interval", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      Object.defineProperty(document, "fullscreenEnabled", { value: false });
+    });
+    await page.goto("/focus/");
+    const scene = page.getByRole("region", { name: "Focus timer" });
+    const timer = page.getByRole("timer");
+    const pause = page.getByRole("button", { name: "Pause", exact: true });
+    const resume = page.getByRole("button", { name: "Resume", exact: true });
+    const exit = page.getByRole("button", { name: "Exit fullscreen" });
+    await page.getByRole("button", { name: "Start focus", exact: true }).tap();
+    await page.getByRole("button", { name: "Enter fullscreen" }).tap();
+    await expect(scene).toHaveAttribute("data-presentation", "fullscreen");
+    await page.clock.fastForward(3100);
+    await expect(pause).toBeHidden();
+    await expect(exit).toBeHidden();
+
+    await timer.tap();
+    await timer.dispatchEvent("pointerout", {
+      pointerType: "touch",
+      relatedTarget: null,
+      bubbles: true,
+    });
+    await expect(pause).toBeVisible();
+    await page.clock.fastForward(2500);
+    await expect(pause).toBeVisible();
+    await timer.tap();
+    await page.clock.fastForward(2500);
+    await expect(pause).toBeVisible();
+    await page.clock.fastForward(600);
+    await expect(pause).toBeHidden();
+
+    await timer.tap();
+    await pause.tap();
+    await page.clock.fastForward(3100);
+    await expect(resume).toBeVisible();
+    await resume.tap();
+    await page.clock.fastForward(3100);
+    await expect(pause).toBeHidden();
+    await timer.tap();
+    await exit.tap();
+    await expect(scene).toHaveAttribute("data-presentation", "workspace");
+    await page.clock.fastForward(5100);
+    await expect(pause).toBeVisible();
+  });
+});
+
+test("desktop exits hide all presentation controls and keyboard focus reveals them", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/focus/?minutes=1");
+  const scene = page.getByRole("region", { name: "Focus timer" });
+  const timer = page.getByRole("timer");
+  const pause = page.getByRole("button", { name: "Pause", exact: true });
+  const tools = page.getByRole("group", { name: "Focus tools" });
+  const display = page.getByRole("group", { name: "Display controls" });
+  await page.getByRole("button", { name: "Minimal timer mode" }).click();
+  await page.getByRole("button", { name: "Start focus", exact: true }).click();
+  await expect(pause).toBeVisible();
+
+  await timer.dispatchEvent("pointerout", {
+    pointerType: "mouse",
+    relatedTarget: null,
+    bubbles: true,
+  });
+  await expect(pause).toBeHidden();
+  await expect(tools).toBeHidden();
+  await expect(display).toBeHidden();
+  await expect(timer).toBeVisible();
+
+  await timer.hover();
+  await expect(pause).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect(pause).toBeHidden();
+
+  await scene.focus();
+  await page.keyboard.press("Tab");
+  await expect(display).toBeVisible();
+  await page.evaluate(() => {
+    const original = Object.getOwnPropertyDescriptor(document, "hidden");
+    Object.defineProperty(document, "hidden", {
+      value: true,
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    if (original) Object.defineProperty(document, "hidden", original);
+    else Reflect.deleteProperty(document, "hidden");
+  });
+  await expect(pause).toBeHidden();
+  await expect(display).toBeHidden();
+  await timer.hover({ position: { x: 2, y: 2 } });
+  await expect(pause).toBeVisible();
+
+  await page.getByRole("button", { name: "Show all timer controls" }).click();
+  await expect(scene).toHaveAttribute("data-presentation", "workspace");
+  await page.getByRole("button", { name: "Enter fullscreen" }).click();
+  await expect(scene).toHaveAttribute("data-presentation", "fullscreen");
+  await page.clock.fastForward(3100);
+  await expect(pause).toBeHidden();
+  await page.clock.fastForward(61_000);
+  await expect(
+    page.getByText("Session complete", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Finish for now" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Exit fullscreen" }).click();
+  await expect(scene).toHaveAttribute("data-presentation", "workspace");
+});

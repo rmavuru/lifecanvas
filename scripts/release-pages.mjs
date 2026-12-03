@@ -48,7 +48,7 @@ export function releasePages(rawDate) {
           ],
           [
             "Website hosting and analytics",
-            'Cloudflare is the designated provider for production website delivery and protection. Hosting and security providers can process IP addresses, browser information, requests and security events. Website analytics are currently disabled. MyNextSelf does not use advertising trackers or sell personal information. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s Privacy Policy</a>.',
+            'Cloudflare is the designated provider for production website delivery and protection. Hosting and security providers can process IP addresses, browser information, requests and security events. Where enabled, Cloudflare Web Analytics measures site visits and page performance. MyNextSelf does not send workspace records or shared countdown contents as analytics events. MyNextSelf does not use advertising trackers or sell personal information. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s Privacy Policy</a>.',
           ],
           [
             "Browser storage and cookies",
