@@ -16,6 +16,7 @@ import {
 import { quoteForDay, type WisdomSettings } from "./wisdom";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   AudioLines,
   Check,
@@ -446,6 +447,7 @@ export function Focus({
   const panelHeading = useRef<HTMLHeadingElement>(null);
   const panelTrigger = useRef<HTMLButtonElement | null>(null);
   const quietTimeout = useRef<number | undefined>(undefined);
+  const keyboardNavigation = useRef(false);
   const handledGoal = useRef<number | undefined>(undefined);
   const [previousEnvironment, setPreviousEnvironment] = useState<Environment>();
   const [loadedEnvironment, setLoadedEnvironment] = useState<Environment[0]>();
@@ -506,8 +508,7 @@ export function Focus({
   const autoHide = immersivePresentation || preferences.autoHide;
   const canAutoHide = visible && active && autoHide && !panel;
   const controlsHidden =
-    (minimal && timer.status === "idle") || (quiet && active && autoHide);
-  const immersiveQuiet = active && controlsHidden && immersivePresentation;
+    (minimal && timer.status === "idle") || (quiet && canAutoHide);
   const hasSound =
     Object.values(preferences.levels).some(Boolean) ||
     (preferences.metronome.enabled && preferences.metronome.volume > 0);
@@ -602,57 +603,66 @@ export function Focus({
     window.clearTimeout(quietTimeout.current);
     setQuiet(false);
     if (canAutoHide) {
-      quietTimeout.current = window.setTimeout(
-        () => {
-          if (!studio.current?.querySelector("button:focus-visible")) {
-            setQuiet(true);
-          }
-        },
-        immersivePresentation ? 3000 : 5000,
-      );
+      quietTimeout.current = window.setTimeout(() => {
+        if (
+          !keyboardNavigation.current ||
+          !studio.current?.querySelector("button:focus-visible")
+        ) {
+          setQuiet(true);
+        }
+      }, 3000);
     }
-  }, [canAutoHide, immersivePresentation]);
+  }, [canAutoHide]);
 
   useEffect(() => {
     armAutoHide();
     return () => window.clearTimeout(quietTimeout.current);
-  }, [armAutoHide]);
+  }, [armAutoHide, full, minimal, fullscreenFallback]);
 
-  const hideImmersiveControls = useCallback(() => {
-    if (!canAutoHide || !immersivePresentation) return;
+  const hideRunningControls = useCallback(() => {
+    if (!canAutoHide) return;
     window.clearTimeout(quietTimeout.current);
     setQuiet(true);
-  }, [canAutoHide, immersivePresentation]);
+  }, [canAutoHide]);
 
   useEffect(() => {
-    if (!canAutoHide) return;
+    if (!visible) return;
     const onVisibility = () => {
-      if (document.hidden) hideImmersiveControls();
+      if (document.hidden) hideRunningControls();
     };
     const onViewportExit = (event: PointerEvent) => {
       if (event.pointerType === "mouse" && event.relatedTarget === null) {
-        hideImmersiveControls();
+        hideRunningControls();
       }
     };
     const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      keyboardNavigation.current = true;
       if (
-        event.key === "Tab" &&
-        studio.current?.contains(document.activeElement)
+        !canAutoHide ||
+        !(event.target instanceof Node) ||
+        !studio.current?.contains(event.target)
       ) {
+        return;
+      }
+      if (studio.current.dataset.controlsQuiet) {
+        // Expose the controls before the browser chooses the next Tab target.
+        flushSync(armAutoHide);
+      } else {
         armAutoHide();
       }
     };
-    window.addEventListener("blur", hideImmersiveControls);
+    window.addEventListener("blur", hideRunningControls);
     document.addEventListener("pointerout", onViewportExit);
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("blur", hideImmersiveControls);
+      window.removeEventListener("blur", hideRunningControls);
       document.removeEventListener("pointerout", onViewportExit);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("keydown", onKey);
     };
-  }, [canAutoHide, armAutoHide, hideImmersiveControls]);
+  }, [visible, canAutoHide, armAutoHide, hideRunningControls]);
 
   function selectEnvironment(environment: Environment) {
     if (environment[0] === selectedEnvironment[0]) return;
@@ -1324,7 +1334,6 @@ export function Focus({
         type="button"
         onClick={() => {
           setMinimal(!minimal);
-          setQuiet(false);
         }}
         aria-pressed={minimal}
         aria-label={minimal ? "Show all timer controls" : "Minimal timer mode"}
@@ -1370,19 +1379,24 @@ export function Focus({
               : "workspace"
         }
         data-controls-quiet={(controlsHidden && active) || undefined}
-        data-immersive-quiet={immersiveQuiet || undefined}
         onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") hideImmersiveControls();
+          if (event.pointerType === "mouse") hideRunningControls();
         }}
-        onKeyDown={handleSceneKey}
+        onKeyDown={(event) => {
+          keyboardNavigation.current = true;
+          handleSceneKey(event);
+        }}
         onPointerUp={(event) => {
           if (event.pointerType !== "mouse" && canAutoHide) armAutoHide();
         }}
         onPointerDown={() => {
+          keyboardNavigation.current = false;
           if (canAutoHide) armAutoHide();
         }}
         onPointerMove={(event) => {
-          if (event.pointerType === "mouse" && canAutoHide) armAutoHide();
+          if (event.pointerType !== "mouse") return;
+          keyboardNavigation.current = false;
+          if (canAutoHide) armAutoHide();
         }}
         onFocus={armAutoHide}
         style={
@@ -1652,10 +1666,7 @@ export function Focus({
           {timer.mode !== "clock" &&
             (timer.status !== "complete" ||
               dismissedCompletion === timer.id) && (
-              <div
-                className="lc-focus-actions"
-                data-quiet={(controlsHidden && active) || undefined}
-              >
+              <div className="lc-focus-actions">
                 <button
                   className="lc-focus-start"
                   type="button"
@@ -1747,40 +1758,39 @@ export function Focus({
             )}
           {displayControls}
         </div>
-        {((!controlsHidden && (preferences.intention || linkedGoal)) ||
-          (immersiveQuiet && linkedGoal && active)) && (
-          <p className="lc-focus-scene-intention">
-            {linkedGoal?.title ||
-              timer.draft?.intention ||
-              preferences.intention}
-          </p>
-        )}
-        <div
-          className="lc-focus-live"
-          hidden={
-            (!notice || timer.status === "complete") &&
-            !storageIssue &&
-            !sessionSaveFailed
-          }
-        >
-          <span role="status">
-            {timer.status !== "complete" && notice}
-            {storageIssue &&
-              " Timer settings could not be saved on this device."}
-            {sessionSaveFailed &&
-              " The completed session is waiting to be saved."}
-          </span>
-          {sessionSaveFailed && (
-            <button
-              className="lc-focus-secondary"
-              type="button"
-              onClick={() => setSessionSaveFailed(false)}
-            >
-              Retry save
-            </button>
+        <div className="lc-focus-footer">
+          {!controlsHidden && (preferences.intention || linkedGoal) && (
+            <p className="lc-focus-scene-intention">
+              {linkedGoal?.title ||
+                timer.draft?.intention ||
+                preferences.intention}
+            </p>
           )}
-        </div>
-        <div className="lc-focus-tools">
+          <div
+            className="lc-focus-live"
+            hidden={
+              (!notice || timer.status === "complete") &&
+              !storageIssue &&
+              !sessionSaveFailed
+            }
+          >
+            <span role="status">
+              {timer.status !== "complete" && notice}
+              {storageIssue &&
+                " Timer settings could not be saved on this device."}
+              {sessionSaveFailed &&
+                " The completed session is waiting to be saved."}
+            </span>
+            {sessionSaveFailed && (
+              <button
+                className="lc-focus-secondary"
+                type="button"
+                onClick={() => setSessionSaveFailed(false)}
+              >
+                Retry save
+              </button>
+            )}
+          </div>
           <div
             className="lc-focus-dock"
             role="group"
@@ -2468,7 +2478,7 @@ export function Focus({
                           update({ autoHide: event.target.checked })
                         }
                       />
-                      Hide secondary controls during a session
+                      Hide controls during a session
                     </label>
                     <label className="lc-focus-checkbox">
                       <input

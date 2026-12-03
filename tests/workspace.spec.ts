@@ -16,6 +16,8 @@ test("recovers a running countdown and records it only once", async ({
   await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Start focus" }).click();
   await page.clock.fastForward(12000);
+  await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
+  await page.getByRole("timer").hover();
   await page.getByRole("button", { name: "Pause" }).click();
   const paused = await page.getByRole("timer").textContent();
   await page.clock.fastForward(15000);
@@ -61,6 +63,12 @@ test("links a completed session to an investment and updates Today", async ({
     .selectOption({ label: "Read 100 hours" });
   await page.getByRole("button", { name: "Close panel" }).click();
   await page.getByRole("button", { name: "Start focus" }).click();
+  const badge = page.locator(".lc-focus-scene-intention");
+  await expect(badge).toHaveText("Read 100 hours");
+  await page.clock.fastForward(3100);
+  await expect(badge).toBeHidden();
+  await page.getByRole("timer").hover();
+  await expect(badge).toHaveText("Read 100 hours");
   await page.getByRole("link", { name: "Today", exact: true }).click();
   await page.clock.fastForward(61000);
   await page.getByRole("button", { name: "Export achievement" }).click();
