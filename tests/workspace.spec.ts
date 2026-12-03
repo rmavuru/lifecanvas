@@ -71,7 +71,7 @@ test("links a completed session to an investment and updates Today", async ({
     .getByRole("button", { name: "Save achievement card" })
     .click();
   expect((await achievementDownload).suggestedFilename()).toBe(
-    "lifecanvas-card.png",
+    "mynextself-card.png",
   );
   await achievement.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("link", { name: "Life Investments" }).click();
@@ -114,7 +114,7 @@ test("creates, shares and persists a countdown", async ({
     const cardDownload = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download card" }).click();
     const image = await cardDownload;
-    expect(image.suggestedFilename()).toBe("lifecanvas-card.png");
+    expect(image.suggestedFilename()).toBe("mynextself-card.png");
     const png = await readFile(await image.path());
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
       width,
@@ -170,7 +170,7 @@ test("exports, deletes and restores local profile data", async ({ page }) => {
   await page.getByRole("button", { name: "Delete all local data" }).click();
   await page.getByRole("button", { name: "Confirm deletion" }).click();
   await expect(page.getByRole("status")).toHaveText(
-    "LifeCanvas data cleared in this browser.",
+    "MyNextSelf data cleared in this browser.",
   );
   await expect(page.getByLabel("Your name")).toHaveValue("");
   await page.locator('input[type="file"]').setInputFiles(path!);
@@ -185,7 +185,7 @@ test("mobile navigation, layout and core accessibility", async ({
   browserName,
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/focus/");
   await expect(
     page.getByRole("heading", { name: "Focus Studio" }),
   ).toBeVisible();

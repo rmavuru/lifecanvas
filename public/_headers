@@ -19,3 +19,12 @@
 
 /app.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
+
+/brand/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/social-card.jpg
+  Cache-Control: public, max-age=0, must-revalidate
+
+/favicon.ico
+  Cache-Control: public, max-age=0, must-revalidate

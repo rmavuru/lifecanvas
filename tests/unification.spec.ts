@@ -109,7 +109,7 @@ test("keeps year boundaries, overlapping chapters, leap day, and poster privacy 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save year poster" }).click();
   await expect((await download).suggestedFilename()).toBe(
-    "lifecanvas-card.png",
+    "mynextself-card.png",
   );
 });
 

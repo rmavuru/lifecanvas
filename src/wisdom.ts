@@ -47,25 +47,25 @@ export const wisdomQuotes: Quote[] = [
     id: "start",
     category: "inspiration",
     text: "Begin where you can. The next step often appears once you take the first.",
-    source: "Original LifeCanvas reflection",
+    source: "Original MyNextSelf reflection",
   },
   {
     id: "curiosity",
     category: "inspiration",
     text: "A little curiosity can turn an ordinary afternoon into a beginning.",
-    source: "Original LifeCanvas reflection",
+    source: "Original MyNextSelf reflection",
   },
   {
     id: "repeat",
     category: "discipline",
     text: "Choose a pace you can return to tomorrow.",
-    source: "Original LifeCanvas reflection",
+    source: "Original MyNextSelf reflection",
   },
   {
     id: "promise",
     category: "discipline",
     text: "Keep one small promise to yourself today.",
-    source: "Original LifeCanvas reflection",
+    source: "Original MyNextSelf reflection",
   },
   {
     id: "control",
@@ -85,13 +85,13 @@ export const wisdomQuotes: Quote[] = [
     id: "room",
     category: "life",
     text: "A good day can make room for both effort and rest.",
-    source: "Original LifeCanvas reflection",
+    source: "Original MyNextSelf reflection",
   },
   {
     id: "enough",
     category: "life",
     text: "Let something ordinary be enough to make today memorable.",
-    source: "Original LifeCanvas reflection",
+    source: "Original MyNextSelf reflection",
   },
   {
     id: "action",
@@ -153,13 +153,13 @@ export const wisdomQuotes: Quote[] = [
     id: "pause",
     category: "gratitude",
     text: "Take one breath and notice something that is already here.",
-    source: "Original LifeCanvas reflection",
+    source: "Original MyNextSelf reflection",
   },
   {
     id: "good",
     category: "gratitude",
     text: "Name one thing that made the day a little easier.",
-    source: "Original LifeCanvas reflection",
+    source: "Original MyNextSelf reflection",
   },
 ];
 

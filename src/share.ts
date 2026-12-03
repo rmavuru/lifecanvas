@@ -445,7 +445,7 @@ export async function downloadShareCard({
   ctx.font = "23px system-ui, sans-serif";
   ctx.fillText(productAddress(), margin, height - 65, textWidth);
   const link = document.createElement("a");
-  link.download = "lifecanvas-card.png";
+  link.download = "mynextself-card.png";
   link.href = canvas.toDataURL("image/png");
   link.click();
 }

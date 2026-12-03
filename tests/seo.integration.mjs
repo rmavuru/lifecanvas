@@ -17,7 +17,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const source = fileURLToPath(new URL("../", import.meta.url));
-const origin = "https://lifecanvas.example";
+const origin = "https://mynextself.app";
 const workspaceRoutes = [
   "/focus/",
   "/today/",
@@ -128,7 +128,7 @@ test("preview output suppresses indexing and does not advertise an origin", asyn
 
 test("a site URL with a path is rejected", async (context) => {
   const { generate } = await fixture(context, `${origin}/workspace/`);
-  await assert.rejects(generate(), /SITE_URL must be the HTTP\(S\) origin/);
+  await assert.rejects(generate(), /SITE_URL must be an HTTPS origin/);
 });
 
 test("the app shell exposes standalone install metadata and matching icons", async (context) => {
@@ -142,10 +142,10 @@ test("the app shell exposes standalone install metadata and matching icons", asy
     await readFile(join(dist, "app.webmanifest"), "utf8"),
   );
   assert.equal(manifest.display, "standalone");
-  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.start_url, "/focus/");
   assert.deepEqual(
     manifest.icons.map((icon) => icon.sizes),
-    ["192x192", "512x512"],
+    ["192x192", "512x512", "512x512"],
   );
   for (const { src, sizes } of manifest.icons) {
     const png = await readFile(join(dist, src));
@@ -158,7 +158,7 @@ test("the app shell exposes standalone install metadata and matching icons", asy
   }
 });
 
-test("includes public notices, private draft placeholders and a real static 404 document", async (context) => {
+test("includes public notices, private legal pages and a real static 404 document", async (context) => {
   const { dist, generate } = await fixture(context, origin);
   await generate();
   const notices = await htmlFor(dist, "/notices/");
@@ -199,4 +199,21 @@ test("includes public notices, private draft placeholders and a real static 404 
     await readFile(join(dist, "404.html"), "utf8"),
     /Page not found/,
   );
+});
+
+test("publishes crawlable MyNextSelf copy and support without release placeholders", async (context) => {
+  const { dist, generate } = await fixture(context, "https://mynextself.app");
+  await generate();
+  const home = await htmlFor(dist, "/");
+  assert.match(home, /<h1>Become who you want to be\.<\/h1>/);
+  assert.match(home, /https:\/\/mynextself\.app\/social-card\.jpg/);
+  assert.match(home, /Start Your Journey/);
+  assert.match(home, /\/brand\/legacy-root\.js/);
+  for (const route of ["privacy", "terms", "support"]) {
+    const html = await htmlFor(dist, route);
+    assert.match(html, /mailto:mynextself\.app@gmail\.com/);
+    assert.doesNotMatch(html, /awaiting approval|LifeCanvas|date placeholder/i);
+  }
+  const icon = await readFile(join(dist, "social-card.jpg"));
+  assert.equal(icon.readUInt16BE(0), 0xffd8);
 });

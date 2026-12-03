@@ -205,13 +205,13 @@ test("downloads the complete reported Daily Wisdom quote and attribution", async
   await expect(page.getByText(quote, { exact: true })).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download quote card" }).click();
-  expect((await download).suggestedFilename()).toBe("lifecanvas-card.png");
+  expect((await download).suggestedFilename()).toBe("mynextself-card.png");
   const text = await page.evaluate(() =>
     (window as Window & { exportedCardText?: string[] }).exportedCardText?.join(
       " ",
     ),
   );
   expect(text?.replace(/\s+/g, " ")).toContain(quote);
-  expect(text).toContain("Original LifeCanvas reflection");
+  expect(text).toContain("Original MyNextSelf reflection");
   expect(text).not.toContain("…");
 });

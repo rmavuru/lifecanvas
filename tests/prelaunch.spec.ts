@@ -15,7 +15,7 @@ test("wisdom preferences, favorite, and private focus display survive reload", a
   await expect(wisdom.getByText("Favorites (1)")).toBeVisible();
   const download = page.waitForEvent("download");
   await wisdom.getByRole("button", { name: "Download quote card" }).click();
-  expect((await download).suggestedFilename()).toBe("lifecanvas-card.png");
+  expect((await download).suggestedFilename()).toBe("mynextself-card.png");
   await page.reload();
   await wisdom.getByText("Wisdom preferences", { exact: true }).click();
   await expect(gita).toBeChecked();

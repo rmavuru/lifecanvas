@@ -637,7 +637,7 @@ function Settings({
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "lifecanvas-backup.json";
+    link.download = "mynextself-backup.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setStatus("Your workspace backup was prepared.");

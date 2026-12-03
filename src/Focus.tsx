@@ -1235,7 +1235,11 @@ export function Focus({
   }
 
   async function shareEnvironment() {
-    const url = configurationUrl("/", "environment", selectedEnvironment[0]);
+    const url = configurationUrl(
+      "/focus/",
+      "environment",
+      selectedEnvironment[0],
+    );
     setShareLink(url);
     try {
       await copyShareLink(url);

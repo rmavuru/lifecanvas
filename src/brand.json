@@ -1,9 +1,13 @@
 {
-  "name": "LifeCanvas",
-  "tagline": "Your day. Your time. Your life.",
-  "description": "Make time for what matters with free focus timers, ambient sound, and personal goals.",
+  "name": "MyNextSelf",
+  "tagline": "Become who you want to be.",
+  "secondaryTagline": "Your time. Your growth. Your journey.",
+  "description": "Focus better, track your goals, visualize your life and build meaningful habits with MyNextSelf. Free, private by design and no account required.",
+  "shortDescription": "Your personal space for focus, growth and intentional living.",
+  "origin": "https://mynextself.app",
+  "supportEmail": "mynextself.app@gmail.com",
   "icon": "/icon.svg",
   "socialImage": "/social-card.jpg",
-  "socialAlt": "LifeCanvas over a misty forest",
-  "themeColor": "#0f211c"
+  "socialAlt": "MyNextSelf Inner Compass and Become who you want to be.",
+  "themeColor": "#23352D"
 }

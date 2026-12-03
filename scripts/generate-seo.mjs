@@ -2,13 +2,14 @@ import brand from "../src/brand.json" with { type: "json" };
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { releasePages } from "./release-pages.mjs";
 import { pages } from "./seo-pages.mjs";
 
 const base = process.env.SITE_URL?.trim();
 const site = base ? new URL(base) : null;
 if (
   site &&
-  (!["https:", "http:"].includes(site.protocol) ||
+  (site.protocol !== "https:" ||
     site.username ||
     site.password ||
     site.pathname !== "/" ||
@@ -16,11 +17,11 @@ if (
     site.hash)
 ) {
   throw new Error(
-    "SITE_URL must be the HTTP(S) origin, such as https://lifecanvas.example.",
+    "SITE_URL must be an HTTPS origin, such as https://mynextself.app.",
   );
 }
 
-const rootTitle = `${brand.name} — ${brand.tagline}`;
+const rootTitle = `${brand.name} — Make Your Time Meaningful`;
 const rootDescription = brand.description;
 const toolsTitle = "Free online tools for your time";
 const toolsDescription = `Choose a free timer, ambient sound, event countdown or time visualizer. Use ${brand.name} in your browser.`;
@@ -97,7 +98,10 @@ function layout(meta, content) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     ${metadata(meta)}
+    <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="${escape(brand.icon)}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/app.webmanifest">
     <link rel="stylesheet" href="/tools/landing.css">
   </head>
   <body>
@@ -107,7 +111,7 @@ function layout(meta, content) {
       <nav aria-label="Primary"><a href="/tools/">All tools</a> <a href="/focus/">Focus Studio</a></nav>
     </header>
     <main id="content">${content}</main>
-    <footer class="site-footer"><a href="/">${escape(brand.name)}</a><span>${escape(brand.tagline)}</span><nav aria-label="About and support"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/notices/">Notices</a> · <a href="/support/">Support</a></nav></footer>
+    <footer class="site-footer"><a href="/">${escape(brand.name)}</a><div>${escape(brand.tagline)}<br>${escape(brand.shortDescription)}<br>© ${new Date().getUTCFullYear()} ${escape(brand.name)}</div><nav aria-label="About and support"><a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a> · <a href="/notices/">Third-party Notices</a> · <a href="/support/">Support</a></nav></footer>
   </body>
 </html>
 `;
@@ -133,17 +137,41 @@ const cleanShell = (await readFile(join(out, "index.html"), "utf8"))
 await Promise.all([
   writePage(
     "/",
-    withMetadata(
-      cleanShell.replace(
-        "</body>",
-        `<noscript><main><h1>${escape(brand.name)}</h1><p>${escape(rootDescription)}</p><p><a href="/tools/">Browse free tools</a> or enable JavaScript to open your workspace.</p></main></noscript></body>`,
-      ),
+    layout(
       {
         title: rootTitle,
         description: rootDescription,
         path: "/",
         application: true,
       },
+      `<script src="/brand/legacy-root.js" defer></script>
+      <section class="hero home-hero">
+        <div>
+          <h1>${escape(brand.tagline)}</h1>
+          <p>Focus on what matters. Invest in yourself. Visualize your journey. Make every day count.</p>
+          <div class="home-actions"><a class="action" href="/today/">Start Your Journey</a><a class="action action-secondary" href="#features">Explore MyNextSelf</a></div>
+          <p class="trust">Completely free · No ads · No account required</p>
+        </div>
+        <img class="home-mark" src="/brand/compass-light.svg" width="260" height="260" alt="">
+      </section>
+      <section id="features" aria-labelledby="feature-title">
+        <h2 id="feature-title">${escape(brand.secondaryTagline)}</h2>
+        <div class="tools-list">
+        ${[
+          ["Focus Studio", "Master your attention.", "/focus/"],
+          ["Life Investments", "Invest time in yourself.", "/investments/"],
+          ["Life Journey", "Visualize your lifetime.", "/visualizer/"],
+          ["Countdown Studio", "Anticipate what matters.", "/countdown/"],
+          ["Today", "Live with intention.", "/today/"],
+          ["Daily Wisdom", "Find daily inspiration.", "/today/"],
+        ]
+          .map(
+            ([label, description, link]) =>
+              `<article><h3><a href="${link}">${label}</a></h3><p>${description}</p></article>`,
+          )
+          .join("")}
+        </div>
+      </section>`,
     ),
   ),
   ...appRoutes.map(([path, title]) =>
@@ -247,21 +275,7 @@ const infoPages = [
     "Third-party notices",
     `<p>Notices for bundled software and the frontend build helper. The Lucide notice includes applicable Feather terms.</p><ul>${notices.join("")}<li><a href="/licenses/inter-OFL.txt">Inter, SIL OFL 1.1</a></li><li><a href="/licenses/fraunces-OFL.txt">Fraunces, SIL OFL 1.1</a></li></ul>`,
   ],
-  [
-    "/privacy/",
-    "Privacy",
-    "<p>Your workspace is stored in this browser. It does not sync across devices. Clearing browser data can remove your workspace. Settings lets you export a backup or clear your local data. Downloaded files and shared links remain separate copies.</p><p>The public-launch privacy policy is awaiting owner approval.</p>",
-  ],
-  [
-    "/terms/",
-    "Terms",
-    "<p>The public-launch terms are awaiting owner approval.</p>",
-  ],
-  [
-    "/support/",
-    "Support",
-    '<p>A public support contact is awaiting owner approval. To protect your records before switching browsers or devices, export a backup from <a href="/settings/">Settings</a>.</p>',
-  ],
+  ...releasePages(process.env.RELEASE_EFFECTIVE_DATE),
 ];
 await Promise.all(
   infoPages.map(([path, title, content]) =>
@@ -274,7 +288,7 @@ await Promise.all(
           path,
           noindex: true,
         },
-        `<h1>${title}</h1>${content}`,
+        `<article class="policy"><h1>${title}</h1>${content}</article>`,
       ),
     ),
   ),
@@ -288,7 +302,7 @@ await writeFile(
       path: "/404.html",
       noindex: true,
     },
-    '<h1>Page not found</h1><p><a href="/">Return to LifeCanvas</a> or <a href="/tools/">browse the tools</a>.</p>',
+    '<h1>Page not found</h1><p><a href="/">Return to MyNextSelf</a> or <a href="/tools/">browse the tools</a>.</p>',
   ),
 );
 

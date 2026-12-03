@@ -143,7 +143,7 @@ function list(
 
 export function parseBackup(input: unknown): Workspace {
   if (!record(input) || input.version !== 1 || !record(input.workspace))
-    throw new Error("Choose a LifeCanvas version 1 backup.");
+    throw new Error("Choose a supported version 1 workspace backup.");
   const w = input.workspace;
   const p = w.profile;
   if (

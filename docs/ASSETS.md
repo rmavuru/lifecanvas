@@ -53,3 +53,11 @@ Daily Wisdom contains 18 pieces of original LifeCanvas wording. Source-based ent
 | App icons and illustrations                    | `public/icon.svg`, install PNGs derived from that original, CSS motifs generated in app | Project-authored per repository; confirm publishing ownership                            |
 | Ambient sound, metronome and completion effect | Original procedural synthesis in `src/ambient.ts` and `src/metronome.ts`                | No external sample or recordings identified                                              |
 | Daily Wisdom                                   | Original wording and labeled paraphrases with references in `src/wisdom.ts`             | Review attribution and consent settings. No modern translation redistribution identified |
+
+## MyNextSelf release assets
+
+The owner supplied the Inner Compass geometry and brand palette. The new SVG symbols and lockups follow that geometry. Horizontal and stacked wordmarks use locally outlined Fraunces at weight 550. The outlines were generated from the Fraunces variable typeface in the Google Fonts repository, under the existing Fraunces OFL notice. Standalone SVGs need no font requests. Static pages ship the lockfile-resolved Latin Fraunces and Inter fonts alongside their existing OFL notices.
+
+The raster set was generated locally from the same compass geometry, with a padded maskable icon. It includes 16 and 32 px PNGs, an ICO with 16, 32 and 48 px layers, a 180 px touch icon, 192 and 512 px install icons, and a 512 px maskable icon. The 1200 × 630 social card and 1080 × 1080 profile image use the compass and approved palette. View SVGs and the profile image in `public/brand/`. No image generation service or remote font is part of the release runtime.
+
+Existing photographic scenes retain the original provenance and commercial-review gate above. This release does not independently establish exclusive rights to the new mark or approve redistribution of the scene assets.

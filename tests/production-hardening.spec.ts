@@ -24,7 +24,7 @@ test("clears the workspace and fences out an active session in another tab", asy
   await page.getByRole("button", { name: "Delete all local data" }).click();
   await page.getByRole("button", { name: "Confirm deletion" }).click();
   await expect(page.getByRole("status")).toHaveText(
-    "LifeCanvas data cleared in this browser.",
+    "MyNextSelf data cleared in this browser.",
   );
   await expect(
     focus.getByRole("button", { name: "Pause", exact: true }),

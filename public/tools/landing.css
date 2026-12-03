@@ -134,3 +134,82 @@ p {
   color: #4a5c51;
   font-size: 0.9rem;
 }
+
+@font-face {
+  font-family: Inter;
+  src: url("/brand/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url("/brand/fraunces.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  background: #f7f3e9;
+  color: #252b28;
+  font-family: Inter, system-ui, sans-serif;
+}
+.hero h1,
+.wordmark,
+h2 {
+  font-family: Fraunces, Georgia, serif;
+}
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 27%);
+  gap: clamp(1rem, 5vw, 4rem);
+  align-items: center;
+  max-width: none;
+}
+.home-hero h1 {
+  max-width: 13ch;
+  color: #23352d;
+}
+.home-mark {
+  width: 100%;
+  height: auto;
+}
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.action-secondary {
+  color: #23352d;
+  background: transparent;
+  border: 1px solid #829d86;
+}
+.action-secondary:hover {
+  background: #e9ede4;
+}
+.hero .trust {
+  font-size: 0.875rem;
+}
+.policy {
+  max-width: 48rem;
+  padding-block: clamp(2rem, 6vw, 4rem);
+}
+.policy h1 {
+  font:
+    500 clamp(2rem, 6vw, 3.75rem)/1.12 Fraunces,
+    Georgia,
+    serif;
+}
+.policy section {
+  padding-block: 1.2rem;
+  border-top: 1px solid #d7ddd2;
+}
+.policy p + p {
+  margin-top: 0.7rem;
+}
+@media (max-width: 600px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+  }
+  .home-mark {
+    display: none;
+  }
+}
