@@ -16,6 +16,7 @@ import {
 import { quoteForDay, type WisdomSettings } from "./wisdom";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   AudioLines,
   Check,
@@ -637,8 +638,19 @@ export function Focus({
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Tab") return;
       keyboardNavigation.current = true;
-      if (canAutoHide && studio.current?.contains(document.activeElement))
+      if (
+        !canAutoHide ||
+        !(event.target instanceof Node) ||
+        !studio.current?.contains(event.target)
+      ) {
+        return;
+      }
+      if (studio.current.dataset.controlsQuiet) {
+        // Expose the controls before the browser chooses the next Tab target.
+        flushSync(armAutoHide);
+      } else {
         armAutoHide();
+      }
     };
     window.addEventListener("blur", hideRunningControls);
     document.addEventListener("pointerout", onViewportExit);

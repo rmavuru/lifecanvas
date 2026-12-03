@@ -498,6 +498,7 @@ test.describe("goal-linked touch presentation", () => {
     expect(portrait.height).toBeGreaterThan(40);
     await page.getByRole("button", { name: "Enter fullscreen" }).tap();
     await page.setViewportSize({ width: 720, height: 320 });
+    await timer.tap();
     const landscape = await expectNoticeAboveTools(page, message);
     const pause = await page
       .getByRole("button", { name: "Pause", exact: true })
