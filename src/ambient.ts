@@ -184,7 +184,7 @@ export class AmbientMixer {
     { source: AudioBufferSourceNode; gain: GainNode }
   >();
 
-  async connect() {
+  async connect(onRunningChange?: (running: boolean) => void) {
     if (!this.context) {
       this.context = new AudioContext();
       this.master = this.context.createGain();
@@ -207,7 +207,14 @@ export class AmbientMixer {
           );
         }),
       ]);
-      if (context.state !== "running") throw new Error("Audio did not start.");
+      if (this.context !== context || context.state !== "running")
+        throw new Error("Audio did not start.");
+      context.onstatechange = onRunningChange
+        ? () => {
+            if (this.context === context)
+              onRunningChange(context.state === "running");
+          }
+        : null;
     } catch (error) {
       if (this.context === context) this.close();
       throw error;

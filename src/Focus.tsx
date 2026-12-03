@@ -405,7 +405,11 @@ export function Focus({
     (preferences.metronome.enabled && preferences.metronome.volume > 0);
   const currentAmbientRequested = preferences.ambientRequested;
   const audioPlaying =
-    mixing && !preferences.mute && preferences.volume > 0 && hasSound;
+    mixing &&
+    !audioRecovery &&
+    !preferences.mute &&
+    preferences.volume > 0 &&
+    hasSound;
   const selectedGoalId = cycleActive
     ? cycle?.draft.goalId
     : (preferences.guidedGoalId ?? preferences.goalId);
@@ -973,8 +977,13 @@ export function Focus({
   }
 
   const startSound = useCallback(
-    async (playLayers: boolean, recovering = false) => {
-      if (connecting.current) return;
+    async (playLayers: boolean, recovering = false, fromGesture = false) => {
+      if (connecting.current) {
+        if (!fromGesture) return;
+        // Start inside the gesture even if the old resume promise is still pending.
+        mixer.current?.close();
+        mixer.current = null;
+      }
       connecting.current = true;
       setSoundBusy(true);
       setAudioNotice("");
@@ -982,23 +991,32 @@ export function Focus({
       finishingMixer.current?.close();
       const current = mixer.current ?? new AmbientMixer();
       mixer.current = current;
+      const recoveryHint = recovering
+        ? window.setTimeout(() => {
+            if (mixer.current === current && connecting.current)
+              setAudioRecovery(true);
+          }, 300)
+        : undefined;
       try {
-        await current.connect();
+        await current.connect((running) => {
+          if (mixer.current !== current) return;
+          setAudioRecovery(!running);
+        });
         if (mixer.current === current) {
           setMixing(playLayers);
           setAudioRecovery(false);
         }
       } catch {
         if (mixer.current === current) {
-          mixer.current = null;
-          setAudioRecovery(recovering);
+          setAudioRecovery(true);
           if (!recovering)
             setAudioNotice(
               "Audio could not start. Use Play audio to try again.",
             );
         }
       } finally {
-        if (mixer.current === current || !mixer.current) {
+        window.clearTimeout(recoveryHint);
+        if (mixer.current === current) {
           connecting.current = false;
           setSoundBusy(false);
         }
@@ -1412,12 +1430,11 @@ export function Focus({
           <p className="lc-focus-timer-label">{displayLabel}</p>
           {active && shouldRecover && audioRecovery && (
             <div className="lc-focus-audio-recovery">
-              <p role="status">Audio paused after refresh</p>
+              <p role="status">Audio needs your permission to play</p>
               <button
                 className="lc-focus-secondary"
                 type="button"
-                disabled={soundBusy}
-                onClick={() => void startSound(recoverLayers, true)}
+                onClick={() => void startSound(recoverLayers, true, true)}
               >
                 Restore audio
               </button>

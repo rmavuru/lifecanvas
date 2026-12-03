@@ -81,11 +81,7 @@ test("audio survives internal navigation and closes on pause, completion and res
 
 test("restores blocked audio after refresh without restarting the countdown", async ({
   page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name === "webkit",
-    "This test instruments Chromium and Firefox Web Audio",
-  );
+}) => {
   await page.clock.install();
   await page.addInitScript(() => {
     let unlocked = false;
@@ -98,16 +94,21 @@ test("restores blocked audio after refresh without restarting the countdown", as
     );
     const resume = AudioContext.prototype.resume;
     AudioContext.prototype.resume = function () {
-      if (!unlocked)
-        return Promise.reject(
-          new DOMException(
-            "Autoplay requires an interaction",
-            "NotAllowedError",
-          ),
-        );
+      // Browsers can defer resume until user activation instead of rejecting.
+      if (!unlocked) return new Promise<void>(() => {});
       return resume.call(this).then(() => {
         document.documentElement.dataset.recoveryAudio = this.state;
       });
+    };
+    const startLoop = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) {
+        const root = document.documentElement;
+        root.dataset.recoveryLoops = String(
+          Number(root.dataset.recoveryLoops ?? 0) + 1,
+        );
+      }
+      return startLoop.apply(this, args);
     };
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (when) {
@@ -124,13 +125,18 @@ test("restores blocked audio after refresh without restarting the countdown", as
   await page.clock.fastForward(20_000);
   await page.reload();
   const restore = page.getByRole("button", { name: "Restore audio" });
-  await expect(restore).toBeVisible();
+  await page.clock.runFor(350);
+  await expect(restore).toBeEnabled();
   const before = await timer.textContent();
   await restore.click();
   await expect(restore).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute(
     "data-recovery-audio",
     "running",
+  );
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-recovery-loops",
+    "1",
   );
   expect(Number((await timer.textContent())?.slice(-2))).toBeLessThanOrEqual(
     Number(before?.slice(-2)),
