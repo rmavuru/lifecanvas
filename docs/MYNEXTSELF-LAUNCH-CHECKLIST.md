@@ -4,13 +4,16 @@
 
 - [x] Retain static hosting, browser-local persistence and storage names.
 - [x] Generate Inner Compass assets, public pages and notice routes.
-- [ ] Approve brand clearance, generated-scene commercial rights and publishing identity.
-- [ ] Approve final policy dates, operator disclosures, support retention practice and whether to adopt the proposed Indiana terms.
+- [x] Record owner approval of the reviewed brand visuals, December 3, 2026 policy date, support retention wording and qualified Indiana terms.
+- [x] Verify approval-build quality and all three browser jobs in CI.
+- [ ] Confirm trademark clearance and commercial publication rights for generated scenes.
+- [ ] Supply and approve legally required operator disclosures and confirm actual support retention practice.
+- [ ] Confirm the effective date again if launch slips.
 
 ## Initial deployment
 
 - [ ] Authorize merge and the first Cloudflare Pages deployment.
-- [ ] Connect the approved repository, select the production branch and protect previews.
+- [ ] After authorization, connect the repository, select the production branch and verify authentication before any protected rehearsal. Keep unrestricted hostnames unavailable until public launch is approved.
 - [ ] Review Node 24 build logs and archive the verified artifact.
 
 ## Custom domain and DNS

@@ -2,11 +2,11 @@
 
 ## Executive summary
 
-**READY WITH CONDITIONS.** MyNextSelf is implemented as a static release candidate under the feature freeze. The app keeps the existing Focus workspace, local data model, audio engine and production hardening. The new static homepage, Inner Compass brand assets, legal and support pages and production SEO are ready for owner review. Cloudflare account changes, DNS, deployment, analytics and branch merge were outside this implementation.
+**READY WITH CONDITIONS.** MyNextSelf 1.0.0 is a static release candidate under the feature freeze. A protected rehearsal can proceed after explicit authorization and verified access controls. Public launch remains gated. The app keeps the existing Focus workspace, local data model, audio engine and production hardening. The new static homepage, Inner Compass brand assets, legal and support pages and production SEO are ready for owner review. Cloudflare account changes, DNS, deployment, analytics and branch merge were outside this implementation.
 
 ## Repository and change scope
 
-- Repository `rmavuru/lifecanvas`, branch `feature/lifecanvas-mvp`, starting revision `1d93159`. Application revision `473c96c`. Existing draft PR #1 holds the release candidate.
+- Repository `rmavuru/lifecanvas`, branch `feature/lifecanvas-mvp`, approval-pass starting revision `d91f451`. Application revision `36c894ce54f3df8be58db18352ff78a3b8706ce1`. [Draft PR #1](https://github.com/rmavuru/lifecanvas/pull/1) holds the release candidate.
 - Added `scripts/release-pages.mjs`, `tests/release.spec.ts`, the deployment runbook and launch checklist, `public/brand/`, raster favicons, Apple touch and maskable icons.
 - Updated the brand configuration, page generator and styles, HTML shell, manifest, SVG and raster brand assets, image and backup filenames, public attribution text, headers, test expectations and asset inventory.
 - Preserved the repository and npm names, IndexedDB database `lifecanvas`, schema, object stores and keys, `lifecanvas.focus.v1`, `lifecanvas.goal-view`, `lifecanvas.backup-reminder`, `lifecanvas.workspace-generation`, the `lifecanvas-workspace` channel and backup v1/v2 readers. Historical documents retain their original brand where they describe a prior build.
@@ -19,7 +19,7 @@ Workspace routes remain on the same paths. The former root's timer query paramet
 
 ## Legal, support and privacy
 
-Privacy Policy, Terms of Service, Support and Third-party Notices are static and directly navigable. The first three contain substantive review copy. Support uses `mynextself.app@gmail.com` and includes privacy-conscious issue-report guidance. The source includes no acceptance popup. The documents omit an effective date until `RELEASE_EFFECTIVE_DATE` receives an approved ISO calendar date. The public candidate must not be released before the operator approves the policies, supplies any legally required identity or address, confirms actual support retention and confirms or rejects the proposed Indiana jurisdiction. No unsupported retention period or governing law statement was inserted.
+Privacy Policy, Terms of Service, Support and Third-party Notices are static and directly navigable. The first three contain substantive review copy. Support uses `mynextself.app@gmail.com` and includes privacy-conscious issue-report guidance. The source includes no acceptance popup. Privacy and Terms display the approved effective date of December 3, 2026. Privacy states that support correspondence is retained for 12 months after resolution unless longer retention is reasonably necessary for legal, security or legitimate recordkeeping purposes. Terms adopt Indiana law subject to mandatory consumer protections. Supply any legally required operator name or address and confirm that actual support practice follows the published policy before launch. Update the approved date and rebuild if launch slips.
 
 The established CSP remains same-origin for scripts, fonts and connections and excludes framing. Existing inline style permission supports dynamic application controls. No eval permission, analytics script or new external runtime API was added. Countdown sharing still encodes user values in a fragment. The local static harness observed no off-origin requests or page errors during the sampled loads. The isolated build credential-pattern scan found no matches. This is a limited check, not a history or secret-store audit. Production hosting headers, analytics payloads, and physical mobile behavior require separate verification.
 
@@ -49,10 +49,19 @@ The prior architecture audit's cold Chromium method was repeated using a local g
 
 ## Screenshots
 
-The accompanying screenshot ZIP contains the homepage, desktop light and dark, Focus Studio, mobile Today, Privacy Policy, Terms of Service, Support and an Inner Compass board with both backgrounds and social assets.
+The earlier screenshot ZIP predates these legal text edits. It contains the homepage, desktop light and dark, Focus Studio, mobile Today, Privacy Policy, Terms of Service, Support and an Inner Compass board with both backgrounds and social assets.
 
 ## Remaining release gates
 
-- **P0** Confirm commercial asset provenance and brand clearance, approve operator and policy details including date and correspondence retention, and authorize the initial deployment. Review proposed jurisdiction before adding it.
-- **P1** Complete final-host security, TLS, redirects, preview access and cache checks, old-origin migration rehearsal and physical mobile acceptance. Run the Search Console and launch checklist only after approval.
+- **P0** Confirm commercial asset rights, trademark clearance, legally required operator disclosures and actual support retention. Authorize the merge and protected rehearsal separately from unrestricted launch.
+- **P1** Complete final-host security, TLS, redirects, preview access and cache checks, old-origin migration rehearsal and physical mobile acceptance. Complete the launch checklist after authorization. Verify search visibility and submit the sitemap at the approved release stage.
 - **P2** Evaluate analytics separately with consent and payload verification, add privacy-conscious production monitoring and use field data to evaluate the added marketing font transfer.
+
+## Final approval handoff
+
+- GitHub reports a clean, mergeable draft targeting `main`. The local merge simulation against `94c1d4656cdbf884c1bc5660443c27e32cdfaf77` found no conflicts. Main reported `protected: false` and the effective rules endpoint returned no rules. The integration received HTTP 403 from the detailed branch-protection endpoint. Confirm the applicable rules in GitHub before authorizing merge.
+- The exact Pages settings and protected rehearsal procedure are in the [deployment runbook](MYNEXTSELF-DEPLOYMENT.md). Porkbun registration and Cloudflare DNS activation were reported by the owner. Account settings, TLS and live DNS behavior have yet to be verified.
+- The approval build includes 116 files totaling 6,612,863 bytes. The local static harness verified direct routes and an unknown path returning 404. Artifact checks covered the canonical origin, 18 sitemap entries, production robots, legal and workspace noindex, approved dates, CSP and the generated files. Credential and tracker pattern checks found no matches. Both dependency graphs reported zero known advisories.
+- Next, confirm the remaining disclosures, retention practice and rights, then explicitly authorize a merge and protected Cloudflare Pages rehearsal. Verify access restrictions, final-host behavior and physical mobile acceptance before authorizing public launch. Use the [launch checklist](MYNEXTSELF-LAUNCH-CHECKLIST.md).
+
+The [approval CI run](https://github.com/rmavuru/lifecanvas/actions/runs/47140497103) succeeded on application revision `36c894c`. It ran Node 24, lockfile installation with `npm ci`, formatting, lint, Vitest, SEO checks and `npm run build` (including TypeScript). Local reruns confirmed 36 unit tests and six SEO tests. Chromium, Firefox and WebKit jobs passed. Playwright lists 43 cases per engine, 129 total, matching the prior baseline. The GitHub log download returned HTTP 403, so the browser count comes from the matching test inventory and successful CI job results.

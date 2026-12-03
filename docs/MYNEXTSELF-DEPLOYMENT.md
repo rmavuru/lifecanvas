@@ -2,13 +2,28 @@
 
 These steps require owner approval. The GitHub repository remains `rmavuru/lifecanvas`. The intended production branch is `main` after authorized review and merge. Domain purchase through Porkbun and Cloudflare DNS activation are owner-reported. This implementation did not verify account configuration or change infrastructure.
 
+## Approved Cloudflare Pages configuration
+
+| Setting                   | Value                                                                  |
+| ------------------------- | ---------------------------------------------------------------------- |
+| Plan and project          | Cloudflare Pages Free, Git integration with `rmavuru/lifecanvas`       |
+| Production branch         | `main` after authorized merge                                          |
+| Framework preset and root | Vite/React, repository root (blank or `/`)                             |
+| Node runtime              | Node 24 via `.node-version` or `NODE_VERSION=24`                       |
+| Build and output          | `npm run build`, `dist`                                                |
+| Production environment    | `SITE_URL=https://mynextself.app`, `RELEASE_EFFECTIVE_DATE=2026-12-03` |
+| Protected previews        | Leave `SITE_URL` unset and verify authentication before sharing        |
+| Analytics                 | Disabled                                                               |
+
+If launch slips, confirm the new policy date and update the repository and production environment together. For a controlled rehearsal, verify authentication before any reviewer receives the URL. Keep the public custom domain and any unrestricted production `pages.dev` URL unavailable until launch gates close.
+
 ## Build and initial deployment
 
 1. **Dashboard** In Cloudflare Workers & Pages, create a Pages project using the Git import workflow. Select the approved GitHub repository and grant access only to it. Use the Pages product instead of a Worker or Function.
 2. **Dashboard** Select `main` as production branch after release approval. Restrict preview branches and protect previews with Cloudflare Access if they are enabled. Leave `SITE_URL` unset in preview environments. Navigation labels may vary by account.
 3. **Dashboard** Select the Vite/React preset, repository root, `npm run build` as build command, and `dist` as output directory. Use Node 24 via `.node-version` or `NODE_VERSION=24` in the Pages build environment. Verify the build log actually resolves Node 24 and the committed lockfile.
-4. **Dashboard** Set production-only `SITE_URL=https://mynextself.app`. Set `RELEASE_EFFECTIVE_DATE=YYYY-MM-DD` only to the approved policy date after legal review. It is a public build-time value. Keep analytics disabled initially.
-5. Reproduce locally with `npm ci` followed by `SITE_URL=https://mynextself.app npm run build`. Inspect `dist/`, metadata and static routes. Keep that verified artifact and its commit for rollback.
+4. **Dashboard** Set production-only `SITE_URL=https://mynextself.app`. Set `RELEASE_EFFECTIVE_DATE=2026-12-03` in production. It is a public build-time value. Keep analytics disabled initially.
+5. Reproduce locally with `npm ci` followed by `SITE_URL=https://mynextself.app RELEASE_EFFECTIVE_DATE=2026-12-03 npm run build`. Inspect `dist/`, metadata and static routes. Keep that verified artifact and its commit for rollback.
 6. **Dashboard** Start the initial deployment after explicit authorization. Review the install/build logs and test the deployment URL. Avoid exposing the deployment URL as a second indexed origin. Do not add a catch-all status-200 rewrite.
 
 ## Domain and HTTPS

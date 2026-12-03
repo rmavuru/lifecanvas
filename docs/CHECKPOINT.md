@@ -51,3 +51,7 @@ Implementation revision `f134c66` passed quality and the Chromium, Firefox and W
 ## MyNextSelf production candidate
 
 Application revision `473c96c` rebrands the public candidate and preserves LifeCanvas's browser-local compatibility. CI passed clean install, build, lint, formatting, 36 unit tests, six SEO tests and 43 tests each in Chromium, Firefox and WebKit. [Release report](MYNEXTSELF-PRODUCTION-RELEASE.md) records the legal, rights, approval and live-host checks that remain. Deployment, DNS and analytics were left untouched.
+
+## MyNextSelf 1.0.0 approval checkpoint
+
+Application commit `36c894ce54f3df8be58db18352ff78a3b8706ce1` applies the approved December 3, 2026 policy date, support retention and Indiana governing law. Production build, 36 unit tests, six SEO checks, all three browser jobs and both dependency audits passed. The existing PR remains a draft. Remaining rights, disclosure, retention and hosting acceptance gates are tracked in the [release report](MYNEXTSELF-PRODUCTION-RELEASE.md).
