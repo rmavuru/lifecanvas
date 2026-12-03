@@ -1222,6 +1222,7 @@ export function Focus({
               ? "minimal"
               : "workspace"
         }
+        data-controls-quiet={(controlsHidden && active) || undefined}
         data-immersive-quiet={immersiveQuiet || undefined}
         onPointerLeave={() => {
           if (
@@ -1273,7 +1274,7 @@ export function Focus({
             aria-label={`${selectedEnvironment[1]} · Browse environments`}
             aria-haspopup="dialog"
             onClick={(event) => showPanel("environments", event.currentTarget)}
-            hidden={controlsHidden}
+            hidden={controlsHidden && !active}
           >
             <Image size={16} aria-hidden="true" />
             {selectedEnvironment[1]}
@@ -1285,7 +1286,7 @@ export function Focus({
               className="lc-focus-modes"
               role="group"
               aria-label="Timer mode"
-              hidden={controlsHidden}
+              hidden={controlsHidden && !active}
             >
               {modes.map((mode) => (
                 <button
@@ -1580,20 +1581,21 @@ export function Focus({
                 )}
                 {timer.mode !== "stopwatch" &&
                   timer.phase === "work" &&
-                  (active || timer.status === "paused") &&
-                  elapsedMs >= 1000 && (
+                  (active || timer.status === "paused") && (
                     <button
                       type="button"
                       className="lc-focus-reset lc-focus-save"
+                      disabled={elapsedMs < 1000}
                       onClick={() => finishEarly()}
                     >
                       End session
                     </button>
                   )}
-                {timer.mode === "stopwatch" && locked && elapsedMs >= 1000 && (
+                {timer.mode === "stopwatch" && locked && (
                   <button
                     type="button"
                     className="lc-focus-reset lc-focus-save"
+                    disabled={elapsedMs < 1000}
                     onClick={() => finishEarly()}
                   >
                     Save

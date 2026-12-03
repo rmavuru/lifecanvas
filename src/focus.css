@@ -1134,3 +1134,8 @@
 .lc-focus-completion .lc-focus-actions {
   gap: 10px;
 }
+
+.lc-focus-scene[data-controls-quiet]
+  :is(.lc-focus-scene-name, .lc-focus-modes) {
+  visibility: hidden;
+}

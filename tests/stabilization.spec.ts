@@ -119,7 +119,7 @@ test("birth date uses complete civil dates and rejects impossible or future entr
   await expect(group.getByRole("alert")).toContainText("Enter a valid date");
   await fill("2", "29", "2000");
   await save.click();
-  await page.getByRole("button", { name: "Customize" }).click();
+  await group.getByRole("button", { name: "Use calendar" }).click();
   await expect(group.getByLabel("Calendar year")).toHaveValue("2000");
   await expect(group.getByRole("alert")).toHaveCount(0);
   await expect(save).toBeDisabled();

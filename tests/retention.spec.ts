@@ -209,6 +209,7 @@ test("completes and reopens a minute-based goal with the saved list layout", asy
   await page
     .getByRole("button", { name: "Log time for Practice flash cards" })
     .click();
+  await page.getByLabel("Activity", { exact: true }).fill("Practice");
   await page.getByLabel("Minutes", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Save time entry" }).click();
   await expect(page.getByText("1 min beyond target")).toBeVisible();
