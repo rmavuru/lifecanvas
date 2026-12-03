@@ -196,3 +196,35 @@ test("opens the weeks view directly from its utility page", async ({
     .click();
   await expect(page.getByRole("group", { name: "Birth date" })).toBeVisible();
 });
+
+test("completes and reopens a minute-based goal with the saved list layout", async ({
+  page,
+}) => {
+  await page.goto("/investments/");
+  await page.getByRole("button", { name: "New goal" }).click();
+  await page.getByLabel("Goal name").fill("Practice flash cards");
+  await page.getByLabel("Target unit").selectOption("minutes");
+  await page.getByLabel("Target minutes").fill("1");
+  await page.getByRole("button", { name: "Create goal" }).click();
+  await page
+    .getByRole("button", { name: "Log time for Practice flash cards" })
+    .click();
+  await page.getByLabel("Minutes", { exact: true }).fill("2");
+  await page.getByRole("button", { name: "Save time entry" }).click();
+  await expect(page.getByText("1 min beyond target")).toBeVisible();
+  await page.getByRole("button", { name: "Mark as complete" }).click();
+  await expect(page.getByText("No active goals yet.")).toBeVisible();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "List", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Completed (1)" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Practice flash cards" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Reopen goal" }).click();
+  await expect(page.getByText("No completed goals yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Active (1)" }).click();
+  await expect(page.getByText("1 min beyond target")).toBeVisible();
+});

@@ -65,9 +65,7 @@ test("Life Journey sample stays temporary and chapters annotate selected weeks",
   await page.goto("/visualizer/?view=weeks");
   await page.getByRole("button", { name: "Try a sample map" }).click();
   await expect(page.getByRole("slider", { name: "Select week" })).toBeVisible();
-  await expect(
-    page.getByRole("group", { name: "Birth date" }).getByLabel("Year"),
-  ).toHaveValue("");
+  await expect(page.getByText("No date selected")).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Try a sample map" }),
@@ -92,5 +90,5 @@ test("Life Journey sample stays temporary and chapters annotate selected weeks",
   await page.getByRole("button", { name: "Create goal" }).click();
   await page.getByText("Plan my routine", { exact: true }).click();
   await page.getByLabel("Minutes per session").fill("60");
-  await expect(page.getByText(/260 hours per year/)).toBeVisible();
+  await expect(page.getByText(/260 hr annual potential/)).toBeVisible();
 });

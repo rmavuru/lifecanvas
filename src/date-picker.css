@@ -1,0 +1,39 @@
+.lc-date-calendar,
+.lc-date-month-year,
+.lc-date-days {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.lc-date-month-year {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lc-date-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.lc-date-calendar .lc-date-days button {
+  min-height: 36px;
+  padding: 0;
+  border-radius: 0.45rem;
+}
+
+.lc-date-calendar .lc-date-days button[aria-pressed="false"] {
+  background: var(--surface, transparent);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.lc-date-days button[aria-current="date"] {
+  outline: 1px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.lc-date-field {
+  display: grid;
+  gap: 0.35rem;
+}
+.lc-date-toggle {
+  justify-self: start;
+}

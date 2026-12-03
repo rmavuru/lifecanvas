@@ -1,4 +1,5 @@
-import { pasteLocalDate } from "./date-entry";
+import { goalDuration, goalPercent, goalTargetHours } from "./goal-time";
+import { DateField } from "./DateCalendar";
 import { BirthDateField } from "./BirthDateField";
 import { SessionHistory } from "./SessionHistory";
 import { chapterColors } from "./chapters";
@@ -62,9 +63,6 @@ const dayAndMonth = new Intl.DateTimeFormat(undefined, {
 const monthName = new Intl.DateTimeFormat(undefined, { month: "long" });
 const MINUTE_MS = 60_000;
 const decimal = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
-const hourTargetFormat = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 2,
-});
 
 function formatHours(ms: number) {
   const minutes = Math.floor(ms / MINUTE_MS);
@@ -364,24 +362,14 @@ function Milestones({
               }
             />
           </label>
-          <label>
-            Milestone date
-            <input
-              required
-              type="date"
-              min="1900-01-01"
-              max="9999-12-31"
-              value={draft.date}
-              onPaste={(event) =>
-                pasteLocalDate(event, (value) =>
-                  setDraft({ ...draft, date: value }),
-                )
-              }
-              onChange={(event) =>
-                setDraft({ ...draft, date: event.target.value })
-              }
-            />
-          </label>
+          <DateField
+            label="Milestone date"
+            value={draft.date}
+            onChange={(value) => setDraft({ ...draft, date: value })}
+            required
+            min="1900-01-01"
+            max="9999-12-31"
+          />
           {error && (
             <p className="retention-error" role="alert">
               {error}
@@ -1007,24 +995,14 @@ function ManualLog({
             }
           />
         </label>
-        <label>
-          Session date
-          <input
-            required
-            type="date"
-            min="1970-01-01"
-            max={today}
-            value={draft.date}
-            onPaste={(event) =>
-              pasteLocalDate(event, (value) =>
-                setDraft({ ...draft, date: value }),
-              )
-            }
-            onChange={(event) =>
-              setDraft({ ...draft, date: event.target.value })
-            }
-          />
-        </label>
+        <DateField
+          label="Session date"
+          value={draft.date}
+          onChange={(value) => setDraft({ ...draft, date: value })}
+          required
+          min="1970-01-01"
+          max={today}
+        />
         <label>
           Goal
           <select
@@ -1087,7 +1065,15 @@ function Investments({
     id: string;
     title: string;
     hours: string;
+    unit?: "minutes" | "hours";
+    extend?: boolean;
   } | null>(null);
+  const [filter, setFilter] = useState<"Active" | "Completed" | "All">(
+    "Active",
+  );
+  const [listView, setListView] = useState(
+    () => localStorage.getItem("lifecanvas.goal-view") === "list",
+  );
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -1141,6 +1127,15 @@ function Investments({
     localDate(addDays(activityStart, index)),
   ).filter((day) => day <= date && (activityDays.get(day) ?? 0) > 0).length;
 
+  const completed = goals.filter(
+    ({ completedAt }) => completedAt !== undefined,
+  ).length;
+  const visibleGoals = goals.filter(
+    ({ completedAt }) =>
+      filter === "All" ||
+      (completedAt !== undefined) === (filter === "Completed"),
+  );
+
   function openLog(goalId = "") {
     setDraft(null);
     setNotice("");
@@ -1150,11 +1145,24 @@ function Investments({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft || saving) return;
-    const hours = Number(draft.hours);
+    const original = goals.find(({ id }) => id === draft.id);
+    const hours =
+      original &&
+      !draft.extend &&
+      draft.unit !== "minutes" &&
+      draft.hours === String(original.targetHours)
+        ? original.targetHours
+        : goalTargetHours(draft.hours, draft.unit ?? "hours");
     const title = draft.title.trim();
-    if (!title || !Number.isFinite(hours) || hours < 0.01 || hours > 100_000) {
+    if (
+      !title ||
+      hours === null ||
+      (draft.extend && original && hours <= original.targetHours)
+    ) {
       setError(
-        "Enter a goal name and a target between 0.01 and 100,000 hours.",
+        draft.extend
+          ? "Enter a duration greater than the current target."
+          : "Enter a name and a target from 1 minute to 100,000 hours, accurate to whole seconds.",
       );
       return;
     }
@@ -1170,7 +1178,12 @@ function Investments({
       draft.id
         ? current.map((item) =>
             item.id === draft.id
-              ? { ...item, title, targetHours: hours }
+              ? {
+                  ...item,
+                  title,
+                  targetHours: hours,
+                  ...(draft.extend && { completedAt: undefined }),
+                }
               : item,
           )
         : [...current, goal],
@@ -1187,6 +1200,7 @@ function Investments({
         ? "Goal updated."
         : "Goal created. You can attach a focus session to it in Focus Studio.",
     );
+    if (draft.extend) setFilter("Active");
     setDraft(null);
     setError("");
   }
@@ -1243,7 +1257,13 @@ function Investments({
         )}
         {draft && (
           <section className="retention-panel retention-wide">
-            <h2>{draft.id ? "Edit goal" : "New goal"}</h2>
+            <h2>
+              {draft.extend
+                ? "Extend target"
+                : draft.id
+                  ? "Edit goal"
+                  : "New goal"}
+            </h2>
             <form className="retention-form" onSubmit={save}>
               <label>
                 Goal name
@@ -1259,19 +1279,34 @@ function Investments({
                 />
               </label>
               <label>
-                Target hours
+                {draft.unit === "minutes" ? "Target minutes" : "Target hours"}
                 <input
                   required
                   type="number"
                   placeholder="300"
-                  min="0.01"
-                  max="100000"
+                  min="0"
+                  max={draft.unit === "minutes" ? 6_000_000 : 100_000}
                   step="any"
                   value={draft.hours}
                   onChange={(event) =>
                     setDraft({ ...draft, hours: event.target.value })
                   }
                 />
+              </label>
+              <label>
+                Target unit
+                <select
+                  value={draft.unit ?? "hours"}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      unit: event.target.value as "minutes" | "hours",
+                    })
+                  }
+                >
+                  <option value="hours">Hours</option>
+                  <option value="minutes">Minutes</option>
+                </select>
               </label>
               {error && (
                 <p className="retention-error" role="alert">
@@ -1322,10 +1357,87 @@ function Investments({
             </p>
           )}
           {goals.length > 0 && (
-            <ul className="retention-goals">
-              {goals.map((goal) => {
+            <div className="retention-goal-controls">
+              <div
+                className="retention-tabs"
+                role="group"
+                aria-label="Filter goals"
+              >
+                {(["Active", "Completed", "All"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
+                  >
+                    {value} (
+                    {value === "Active"
+                      ? goals.length - completed
+                      : value === "Completed"
+                        ? completed
+                        : goals.length}
+                    )
+                  </button>
+                ))}
+              </div>
+              <div
+                className="retention-tabs"
+                role="group"
+                aria-label="Goal layout"
+              >
+                {(["Grid", "List"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={listView === (value === "List")}
+                    onClick={() => {
+                      setListView(value === "List");
+                      try {
+                        localStorage.setItem(
+                          "lifecanvas.goal-view",
+                          value.toLowerCase(),
+                        );
+                      } catch {
+                        /* Use the selected view for this visit. */
+                      }
+                    }}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {goals.length > 0 && !visibleGoals.length && (
+            <p className="retention-note">
+              No {filter.toLowerCase()} goals yet.
+            </p>
+          )}
+          {visibleGoals.length > 0 && (
+            <ul className="retention-goals" data-list={listView || undefined}>
+              {visibleGoals.map((goal) => {
                 const total = goalTotals.get(goal.id) ?? 0;
-                const fraction = total / (goal.targetHours * 3_600_000);
+                const target = goal.targetHours * 3_600_000;
+                const fraction = total / target;
+                const goalComplete = goal.completedAt !== undefined;
+                const edit = (extend = false) => {
+                  setLogGoal(null);
+                  setError("");
+                  setDraft({
+                    id: goal.id,
+                    title: goal.title,
+                    hours: String(goal.targetHours),
+                    extend,
+                  });
+                };
+                const setComplete = (done: boolean) => {
+                  const completedAt = done ? Date.now() : undefined;
+                  void onGoalsChange((current) =>
+                    current.map((item) =>
+                      item.id === goal.id ? { ...item, completedAt } : item,
+                    ),
+                  );
+                };
                 const marker =
                   fraction >= 1
                     ? "Goal reached"
@@ -1346,15 +1458,7 @@ function Investments({
                           className="retention-text-button"
                           aria-label={`Edit ${goal.title}`}
                           title="Edit goal"
-                          onClick={() => {
-                            setLogGoal(null);
-                            setError("");
-                            setDraft({
-                              id: goal.id,
-                              title: goal.title,
-                              hours: String(goal.targetHours),
-                            });
-                          }}
+                          onClick={() => edit()}
                         >
                           <Pencil size={17} aria-hidden="true" />
                         </button>
@@ -1387,45 +1491,77 @@ function Investments({
                       </div>
                     </div>
                     <p className="retention-goal-metric">
-                      {formatHours(total)} <span>invested</span>
+                      {goalDuration(total)} <span>invested</span>
                     </p>
                     <Progress
-                      label={`${hourTargetFormat.format(goal.targetHours)} hr target`}
+                      label={`${goalDuration(target, true)} target`}
                       fraction={fraction}
-                      detail={`${Math.round(fraction * 100)}% complete`}
+                      detail={`${goalPercent(fraction)}% complete`}
                     />
                     <p className="retention-note">
-                      {formatHours(
-                        Math.max(0, goal.targetHours * 3_600_000 - total),
-                      )}{" "}
-                      remaining
+                      {goalComplete && goal.completedAt !== undefined
+                        ? `Completed ${dateFormat.format(goal.completedAt)}`
+                        : total > target
+                          ? `${goalDuration(total - target)} beyond target`
+                          : `${goalDuration(target - total, true)} remaining`}
                     </p>
                     {marker && (
                       <p className="retention-marker">
                         <Sparkles size={16} aria-hidden="true" /> {marker}
                       </p>
                     )}
-                    <GoalRoutine
-                      title={goal.title}
-                      startFocus={(minutes) =>
-                        navigateToFocus(goal.id, minutes)
-                      }
-                      logTime={() => openLog(goal.id)}
-                      routine={goal.routine}
-                      save={(routine) =>
-                        onGoalsChange((current) =>
-                          current.map((entry) =>
-                            entry.id === goal.id
-                              ? { ...entry, routine }
-                              : entry,
-                          ),
-                        )
-                      }
-                      remaining={Math.max(
-                        0,
-                        goal.targetHours - total / 3_600_000,
-                      )}
-                    />
+                    {(goalComplete || fraction >= 1) && (
+                      <div className="retention-actions">
+                        <button
+                          type="button"
+                          className="retention-text-button"
+                          onClick={() => setComplete(!goalComplete)}
+                        >
+                          {goalComplete ? "Reopen goal" : "Mark as complete"}
+                        </button>
+                        <button
+                          type="button"
+                          className="retention-text-button"
+                          onClick={() => edit(true)}
+                        >
+                          Extend target
+                        </button>
+                      </div>
+                    )}
+                    {goalComplete && total > 0 && (
+                      <AchievementExport
+                        eyebrow="Life Investments"
+                        title="Time well invested"
+                        privateTitle={goal.title}
+                        metric={goalDuration(total)}
+                        progress={fraction}
+                        detail={`Toward a ${goalDuration(target, true)} target`}
+                        label="Save progress card"
+                      />
+                    )}
+                    {!goalComplete && (
+                      <GoalRoutine
+                        title={goal.title}
+                        startFocus={(minutes) =>
+                          navigateToFocus(goal.id, minutes)
+                        }
+                        logTime={() => openLog(goal.id)}
+                        routine={goal.routine}
+                        save={(routine) =>
+                          onGoalsChange((current) =>
+                            current.map((entry) =>
+                              entry.id === goal.id
+                                ? { ...entry, routine }
+                                : entry,
+                            ),
+                          )
+                        }
+                        remaining={Math.max(
+                          0,
+                          goal.targetHours - total / 3_600_000,
+                        )}
+                      />
+                    )}
                   </li>
                 );
               })}

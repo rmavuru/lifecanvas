@@ -1,4 +1,4 @@
-import { pasteLocalDate } from "./date-entry";
+import { DateField } from "./DateCalendar";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { countdownTarget, timeLeft, toLocalInput } from "./countdown-time";
 import {
@@ -498,15 +498,13 @@ export function Countdown({
               />
             </label>
             <div className="lc-countdown-field">
-              <label htmlFor="lc-countdown-time">Date and time</label>
-              <input
-                id="lc-countdown-time"
-                type="datetime-local"
-                onPaste={(event) => pasteLocalDate(event, setDate)}
+              <DateField
+                label="Date and time"
+                timed
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={setDate}
                 required
-                aria-describedby="lc-countdown-zone"
+                describedBy="lc-countdown-zone"
               />
               <small id="lc-countdown-zone">
                 {dateFormat.resolvedOptions().timeZone.replaceAll("_", " ")}

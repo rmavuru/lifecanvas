@@ -1115,3 +1115,22 @@
 .lc-focus-actions[data-quiet] .lc-focus-reset {
   visibility: hidden;
 }
+
+.lc-focus-scene[data-immersive-quiet] :is(.lc-focus-actions, .lc-focus-icons) {
+  visibility: hidden;
+}
+
+.lc-focus-audio-recovery {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin-block: 0.7rem;
+}
+
+.lc-focus-completion {
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.lc-focus-completion .lc-focus-actions {
+  gap: 10px;
+}

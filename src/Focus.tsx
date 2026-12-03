@@ -172,6 +172,7 @@ type Preferences = {
   motion: boolean;
   autoHide: boolean;
   chimeVolume: number;
+  ambientRequested?: boolean;
   dim: number;
   metronome: MetronomeSettings;
 };
@@ -345,7 +346,10 @@ export function Focus({
   const [format, setFormat] = useState<ShareFormat>("square");
   const [shareNotice, setShareNotice] = useState("");
   const mixer = useRef<AmbientMixer | null>(null);
-  const audioRequested = useRef<boolean | null>(null);
+  const [audioRecovery, setAudioRecovery] = useState(false);
+  const recoveringTimer = useRef(preferences.timer.id);
+  const recoveryAttempted = useRef(false);
+  const connecting = useRef(false);
   const finishingMixer = useRef<AmbientMixer | null>(null);
   const tonePreview = useRef<AmbientMixer | null>(null);
   const previewTimeout = useRef<number | undefined>(undefined);
@@ -359,6 +363,8 @@ export function Focus({
       stopTonePreview();
       const current = mixer.current;
       mixer.current = null;
+      connecting.current = false;
+      setAudioRecovery(false);
       finishingMixer.current?.close();
       finishingMixer.current = volume > 0 ? current : null;
       if (volume > 0) current?.finish(volume);
@@ -389,11 +395,15 @@ export function Focus({
           : "rest";
 
   const immersive = minimal || fullscreenFallback;
-  const autoHide = full || fullscreenFallback || preferences.autoHide;
-  const controlsHidden = minimal || (quiet && active && autoHide);
+  const immersivePresentation = immersive || full;
+  const autoHide = immersivePresentation || preferences.autoHide;
+  const controlsHidden =
+    (minimal && timer.status === "idle") || (quiet && active && autoHide);
+  const immersiveQuiet = active && controlsHidden && immersivePresentation;
   const hasSound =
     Object.values(preferences.levels).some(Boolean) ||
     (preferences.metronome.enabled && preferences.metronome.volume > 0);
+  const currentAmbientRequested = preferences.ambientRequested;
   const audioPlaying =
     mixing && !preferences.mute && preferences.volume > 0 && hasSound;
   const selectedGoalId = cycleActive
@@ -444,9 +454,10 @@ export function Focus({
     }
     setNow(Date.now());
     setNotice("");
-    audioRequested.current = null;
+
     setPreferences((current) => ({
       ...current,
+      ambientRequested: undefined,
       guidedGoalId: goal?.id,
       goalId: "",
       cycle: undefined,
@@ -478,18 +489,19 @@ export function Focus({
   const armAutoHide = useCallback(() => {
     window.clearTimeout(quietTimeout.current);
     setQuiet(false);
-    if (active && autoHide && !panel && !minimal) {
-      quietTimeout.current = window.setTimeout(() => {
-        if (
-          !studio.current?.querySelector(
-            ".lc-focus-modebar:focus-within, .lc-focus-dock:focus-within, .lc-focus-actions :focus-visible",
-          )
-        ) {
-          setQuiet(true);
-        }
-      }, 5000);
+    if (active && autoHide && !panel) {
+      quietTimeout.current = window.setTimeout(
+        () => {
+          if (
+            !studio.current?.querySelector(".lc-focus-scene :focus-visible")
+          ) {
+            setQuiet(true);
+          }
+        },
+        immersivePresentation ? 3000 : 5000,
+      );
     }
-  }, [active, autoHide, panel, minimal]);
+  }, [active, autoHide, panel, immersivePresentation]);
 
   useEffect(() => {
     armAutoHide();
@@ -498,22 +510,26 @@ export function Focus({
 
   useEffect(() => {
     if (!visible || !active || !autoHide) return;
+    const hide = () => {
+      if (!panel && immersivePresentation) setQuiet(true);
+    };
+    const onVisibility = () => {
+      if (document.hidden) hide();
+    };
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Tab") armAutoHide();
+    };
     window.addEventListener("focus", armAutoHide);
-    window.addEventListener("blur", armAutoHide);
+    window.addEventListener("blur", hide);
+    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("focus", armAutoHide);
-      window.removeEventListener("blur", armAutoHide);
+      window.removeEventListener("blur", hide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("keydown", onKey);
     };
-  }, [visible, active, autoHide, armAutoHide]);
-
-  function restoreSecondaryControls() {
-    armAutoHide();
-    requestAnimationFrame(() => {
-      studio.current
-        ?.querySelector<HTMLButtonElement>(".lc-focus-dock button")
-        ?.focus();
-    });
-  }
+  }, [visible, active, autoHide, armAutoHide, panel, immersivePresentation]);
 
   function selectEnvironment(environment: Environment) {
     if (environment[0] === selectedEnvironment[0]) return;
@@ -650,6 +666,7 @@ export function Focus({
         : undefined;
     const chime =
       !preferences.mute &&
+      now - endTime < 5000 &&
       (timer.mode !== "pomodoro" ||
         (cycle?.options ?? preferences.cycleOptions).sound)
         ? preferences.chimeVolume
@@ -661,7 +678,7 @@ export function Focus({
         transition.timer.phase === "work" &&
         transition.timer.status === "running" &&
         hasSound &&
-        audioRequested.current !== false
+        currentAmbientRequested !== false
       )
         setMixing(true);
     } else stopSound(chime);
@@ -708,6 +725,7 @@ export function Focus({
     preferences.cycleOptions,
     cycle,
     hasSound,
+    currentAmbientRequested,
     onHiddenCompletion,
   ]);
 
@@ -738,10 +756,11 @@ export function Focus({
 
   function selectMode(mode: Mode) {
     stopSound();
-    audioRequested.current = null;
+
     setDurationDraft(null);
     setNotice("");
     update({
+      ambientRequested: undefined,
       guidedGoalId: undefined,
       goalId: "",
       cycle: undefined,
@@ -857,7 +876,7 @@ export function Focus({
             }
         : undefined;
     const playLayers =
-      (audioRequested.current ?? hasSound) &&
+      (currentAmbientRequested ?? hasSound) &&
       hasSound &&
       current.phase === "work";
     if (mixer.current && current.phase === "work") setMixing(playLayers);
@@ -953,30 +972,62 @@ export function Focus({
     }
   }
 
-  async function startSound(playLayers: boolean) {
-    if (!visible || soundBusy) return;
-    setSoundBusy(true);
-    setAudioNotice("");
-    stopTonePreview();
-    finishingMixer.current?.close();
-    const current = mixer.current ?? new AmbientMixer();
-    mixer.current = current;
-    try {
-      await current.connect();
-      if (mixer.current === current) setMixing(playLayers);
-    } catch {
-      if (mixer.current === current) {
-        mixer.current = null;
-        setAudioNotice("Audio could not start. Use Play audio to try again.");
-        setSoundBusy(false);
+  const startSound = useCallback(
+    async (playLayers: boolean, recovering = false) => {
+      if (connecting.current) return;
+      connecting.current = true;
+      setSoundBusy(true);
+      setAudioNotice("");
+      stopTonePreview();
+      finishingMixer.current?.close();
+      const current = mixer.current ?? new AmbientMixer();
+      mixer.current = current;
+      try {
+        await current.connect();
+        if (mixer.current === current) {
+          setMixing(playLayers);
+          setAudioRecovery(false);
+        }
+      } catch {
+        if (mixer.current === current) {
+          mixer.current = null;
+          setAudioRecovery(recovering);
+          if (!recovering)
+            setAudioNotice(
+              "Audio could not start. Use Play audio to try again.",
+            );
+        }
+      } finally {
+        if (mixer.current === current || !mixer.current) {
+          connecting.current = false;
+          setSoundBusy(false);
+        }
       }
-    } finally {
-      if (mixer.current === current) setSoundBusy(false);
-    }
-  }
+    },
+    [stopTonePreview],
+  );
+
+  const recoverLayers =
+    timer.phase === "work" &&
+    hasSound &&
+    currentAmbientRequested !== false &&
+    preferences.volume > 0;
+  const recoverChime =
+    preferences.chimeVolume > 0 &&
+    (timer.mode !== "pomodoro" ||
+      (cycle?.options ?? preferences.cycleOptions).sound);
+  const shouldRecover = !preferences.mute && (recoverLayers || recoverChime);
+
+  useEffect(() => {
+    if (recoveryAttempted.current || recoveringTimer.current !== timer.id)
+      return;
+    recoveryAttempted.current = true;
+    if (active && !isDue(timer, Date.now()) && shouldRecover)
+      void startSound(recoverLayers, true);
+  }, [active, timer, shouldRecover, startSound, recoverLayers]);
 
   function toggleSound() {
-    audioRequested.current = !mixing;
+    update({ ambientRequested: !mixing });
     if (mixing && active && mixer.current) {
       mixer.current.finish(0, true);
       setMixing(false);
@@ -1120,13 +1171,6 @@ export function Focus({
               ? "READY FOR A BREAK"
               : "READY TO FOCUS";
 
-  const showReadyDisplayControls =
-    timer.status === "idle" &&
-    !minimal &&
-    !full &&
-    !fullscreenFallback &&
-    timer.mode !== "clock" &&
-    !cycleActive;
   const displayControls = (
     <div className="lc-focus-icons" aria-label="Display controls" role="group">
       <button
@@ -1178,6 +1222,16 @@ export function Focus({
               ? "minimal"
               : "workspace"
         }
+        data-immersive-quiet={immersiveQuiet || undefined}
+        onPointerLeave={() => {
+          if (
+            active &&
+            immersivePresentation &&
+            !panel &&
+            !studio.current?.querySelector(":focus-visible")
+          )
+            setQuiet(true);
+        }}
         onKeyDown={handleSceneKey}
         onPointerDown={() => {
           if (active && autoHide) armAutoHide();
@@ -1186,13 +1240,7 @@ export function Focus({
           if (event.pointerType === "mouse" && active && autoHide)
             armAutoHide();
         }}
-        onFocus={(event) => {
-          if (!(
-            event.target instanceof HTMLElement &&
-            event.target.classList.contains("lc-focus-reveal")
-          ))
-            armAutoHide();
-        }}
+        onFocus={armAutoHide}
         style={
           {
             "--scene-color": selectedEnvironment[2],
@@ -1217,9 +1265,6 @@ export function Focus({
             motion={preferences.motion}
             onLoad={() => setLoadedEnvironment(selectedEnvironment[0])}
           />
-        )}
-        {!showReadyDisplayControls && (
-          <div data-display-controls="edge">{displayControls}</div>
         )}
         <div className="lc-focus-scene-head">
           <button
@@ -1364,6 +1409,19 @@ export function Focus({
             </form>
           )}
           <p className="lc-focus-timer-label">{displayLabel}</p>
+          {active && shouldRecover && audioRecovery && (
+            <div className="lc-focus-audio-recovery">
+              <p role="status">Audio paused after refresh</p>
+              <button
+                className="lc-focus-secondary"
+                type="button"
+                disabled={soundBusy}
+                onClick={() => void startSound(recoverLayers, true)}
+              >
+                Restore audio
+              </button>
+            </div>
+          )}
           {cycleActive && cycle && (
             <p className="lc-focus-clock-date lc-pomodoro-progress">
               <span aria-hidden="true">
@@ -1373,7 +1431,7 @@ export function Focus({
               </span>
               {timer.phase === "work"
                 ? `Focus ${cycle.round} of ${cycle.rounds} · Next: ${isLongBreak ? cycle.longBreak : cycle.shortBreak}-minute break`
-                : `${isLongBreak ? "Long break" : "Short break"} · ${cycle.completed} of ${cycle.rounds} focus rounds complete`}
+                : `${isLongBreak ? "Long break" : "Short break"} · ${cycle.completed} of ${cycle.rounds} focus rounds complete · ${isLongBreak ? "Final break" : `Next: Focus ${cycle.round + 1} of ${cycle.rounds}`}`}
             </p>
           )}
           {timer.mode === "clock" && !controlsHidden && (
@@ -1397,7 +1455,7 @@ export function Focus({
                     ? "Pomodoro cycle ended"
                     : preferences.endedEarly
                       ? "Session ended"
-                      : "Time well spent."}
+                      : "Session complete"}
               </strong>
               {cycle?.outcome ? (
                 <p>
@@ -1419,7 +1477,7 @@ export function Focus({
               <div className="lc-focus-actions">
                 <button
                   type="button"
-                  className="lc-focus-secondary"
+                  className="lc-focus-start"
                   onClick={() => {
                     if (!cycle?.outcome) {
                       selectMode(timer.mode);
@@ -1543,12 +1601,14 @@ export function Focus({
                 )}
               </div>
             )}
-          {showReadyDisplayControls && displayControls}
+          {displayControls}
         </div>
-        {!controlsHidden && (preferences.intention || linkedGoal) && (
+        {((!controlsHidden && (preferences.intention || linkedGoal)) ||
+          (immersiveQuiet && linkedGoal && active)) && (
           <p className="lc-focus-scene-intention">
-            {timer.draft?.intention ??
-              (preferences.intention || linkedGoal?.title)}
+            {linkedGoal?.title ||
+              timer.draft?.intention ||
+              preferences.intention}
           </p>
         )}
         <div
@@ -1577,15 +1637,6 @@ export function Focus({
           )}
         </div>
         <div className="lc-focus-tools">
-          {!minimal && controlsHidden && (
-            <button
-              className="lc-focus-reveal"
-              type="button"
-              onClick={restoreSecondaryControls}
-            >
-              Show controls
-            </button>
-          )}
           <div
             className="lc-focus-dock"
             role="group"

@@ -37,7 +37,7 @@ test("goal routines persist separately and load a ready countdown with actual ti
   await launch.getByLabel("Minutes per session").fill("30");
   await launch.getByLabel("Minutes per session").press("Tab");
   await launch.getByLabel("Sessions per week").press("Tab");
-  await expect(launch.getByText(/2.5 hours per week.*2 weeks/)).toBeVisible();
+  await expect(launch.getByText(/2 hr 30 min per week.*2 weeks/)).toBeVisible();
   await expect(
     launch.getByRole("button", { name: "Start 30-minute focus for Launch" }),
   ).toBeVisible();
@@ -91,6 +91,7 @@ test("birth date uses complete civil dates and rejects impossible or future entr
   await page.clock.install({ time: new Date(2026, 11, 2, 12) });
   await page.goto("/visualizer/?view=weeks");
   const group = page.getByRole("group", { name: "Birth date" });
+  await group.getByRole("button", { name: "Enter date manually" }).click();
   const fill = async (month: string, day: string, year: string) => {
     await group.getByLabel("Month", { exact: true }).fill(month);
     await group.getByLabel("Day", { exact: true }).fill(day);
@@ -106,6 +107,7 @@ test("birth date uses complete civil dates and rejects impossible or future entr
   ).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Customize" }).click();
+  await group.getByRole("button", { name: "Enter date manually" }).click();
   await expect(group.getByLabel("Year", { exact: true })).toHaveValue("1990");
   await expect(group.getByLabel("Month", { exact: true })).toHaveValue("12");
   await expect(group.getByLabel("Day", { exact: true })).toHaveValue("12");
@@ -117,7 +119,8 @@ test("birth date uses complete civil dates and rejects impossible or future entr
   await expect(group.getByRole("alert")).toContainText("Enter a valid date");
   await fill("2", "29", "2000");
   await save.click();
-  await expect(group.getByLabel("Year", { exact: true })).toHaveValue("2000");
+  await page.getByRole("button", { name: "Customize" }).click();
+  await expect(group.getByLabel("Calendar year")).toHaveValue("2000");
   await expect(group.getByRole("alert")).toHaveCount(0);
   await expect(save).toBeDisabled();
 });

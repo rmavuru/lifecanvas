@@ -1,4 +1,5 @@
-import { pasteLocalDate } from "./date-entry";
+import { goalDuration } from "./goal-time";
+import { DateField } from "./DateCalendar";
 import { useRef, useState, type FormEvent } from "react";
 import { civilDate } from "./calendar";
 import type { GoalRoutineSettings, Profile } from "./data";
@@ -107,39 +108,19 @@ export function LifeChapters({
               }
             />
           </label>
-          <label>
-            Start date{" "}
-            <input
-              type="date"
-              required
-              value={editing.start}
-              onPaste={(event) =>
-                pasteLocalDate(event, (value) =>
-                  setEditing({ ...editing, start: value }),
-                )
-              }
-              onChange={(event) =>
-                setEditing({ ...editing, start: event.target.value })
-              }
-            />
-          </label>
-          <label>
-            End date{" "}
-            <input
-              type="date"
-              required
-              min={editing.start || undefined}
-              value={editing.end}
-              onPaste={(event) =>
-                pasteLocalDate(event, (value) =>
-                  setEditing({ ...editing, end: value }),
-                )
-              }
-              onChange={(event) =>
-                setEditing({ ...editing, end: event.target.value })
-              }
-            />
-          </label>
+          <DateField
+            label="Start date"
+            value={editing.start}
+            onChange={(value) => setEditing({ ...editing, start: value })}
+            required
+          />
+          <DateField
+            label="End date"
+            value={editing.end}
+            onChange={(value) => setEditing({ ...editing, end: value })}
+            required
+            min={editing.start || undefined}
+          />
           <label>
             Chapter color{" "}
             <select
@@ -228,8 +209,10 @@ export function GoalRoutine({
     : undefined;
   const current = (edited && draft) || routine;
   const weeklyMinutes = draft ? draft.minutes * draft.sessionsPerWeek : 0;
-  const weekly = weeklyMinutes / 60;
-  const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+  const requiredSessions = draft
+    ? Math.ceil((remaining * 60) / draft.minutes)
+    : 0;
+  const weeks = draft ? Math.ceil(requiredSessions / draft.sessionsPerWeek) : 0;
   const label = current
     ? `Start ${current.minutes}-minute focus`
     : "Start focus";
@@ -326,7 +309,7 @@ export function GoalRoutine({
             : !valid && edited
               ? "Enter 1–180 whole minutes and 1–168 sessions per week."
               : valid
-                ? `${weeklyMinutes < 60 ? `${weeklyMinutes} min` : `${number.format(weekly)} hours`} per week · ${number.format(weekly * 52)} hours per year${remaining > 0 ? ` · about ${Math.ceil(remaining / weekly)} weeks to reach your goal` : " · Goal reached"}`
+                ? `${goalDuration(weeklyMinutes * 60_000)} per week · ${goalDuration(weeklyMinutes * 52 * 60_000)} annual potential · ${!remaining ? "Goal reached" : requiredSessions === 1 ? "Within 1 session" : `${requiredSessions} sessions · about ${weeks} ${weeks === 1 ? "week" : "weeks"}`}${edited && routine?.minutes === draft?.minutes && routine?.sessionsPerWeek === draft?.sessionsPerWeek ? " · Saved" : ""}`
                 : ""}
         </p>
       </details>

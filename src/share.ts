@@ -255,10 +255,13 @@ function drawDateGrid(
   }
   const rows = Math.ceil(grid.total / grid.columns);
   const gap = Math.min(width / grid.columns, gridHeight / rows);
+  const cellWidth = Math.min(width / grid.columns, gap * 1.45);
   for (let index = 0; index < grid.total; index++)
     cell(
       index,
-      x + (index % grid.columns) * gap,
+      x +
+        (width - grid.columns * cellWidth) / 2 +
+        (index % grid.columns) * cellWidth,
       y + Math.floor(index / grid.columns) * gap,
       gap,
     );
@@ -367,7 +370,9 @@ export async function downloadShareCard({
     layout = buildLayout(0.55);
   }
   if (layout.top < 132)
-    throw new Error("This text is too long for a legible card.");
+    throw new Error(
+      "This text is too long for this image. Try a portrait or story format, or exclude story details.",
+    );
 
   canvas.width = width;
   canvas.height = height;
@@ -396,7 +401,7 @@ export async function downloadShareCard({
     cursor += block.height + 12;
   });
   if (typeof progress === "number" && Number.isFinite(progress)) {
-    const trackWidth = Math.min(600, copyWidth);
+    const trackWidth = copyWidth;
     ctx.fillStyle = "#fffaf23d";
     ctx.fillRect(margin, cursor, trackWidth, 7);
     ctx.fillStyle = accent;

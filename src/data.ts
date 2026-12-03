@@ -19,6 +19,7 @@ export interface Goal {
   title: string;
   targetHours: number;
   routine?: GoalRoutineSettings;
+  completedAt?: number;
   createdAt: number;
 }
 export const countdownOccasions = [
@@ -164,6 +165,7 @@ export function parseBackup(input: unknown): Workspace {
         string(g.title) &&
         number(g.targetHours, 0.01, 100000) &&
         timestamp(g.createdAt) &&
+        (g.completedAt === undefined || timestamp(g.completedAt)) &&
         (g.routine === undefined ||
           (record(g.routine) &&
             number(g.routine.minutes, 1, 180) &&

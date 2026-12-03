@@ -1,3 +1,4 @@
+import { DateCalendar } from "./DateCalendar";
 import { pastedCivilDate } from "./date-entry";
 import { useId, useState } from "react";
 import { civilDate } from "./calendar";
@@ -17,7 +18,7 @@ export function BirthDateField({
   const [parts, setParts] = useState([month ?? "", day ?? "", year ?? ""]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [calendar, setCalendar] = useState(false);
+  const [manual, setManual] = useState(false);
   const hint = useId();
   const [monthInput, dayInput, yearInput] = parts;
   const dirty =
@@ -58,68 +59,70 @@ export function BirthDateField({
     >
       <fieldset aria-describedby={hint}>
         <legend>Birth date</legend>
-        <div className="birth-date-parts">
-          {["Month", "Day", "Year"].map((label, i) => (
-            <label key={label}>
-              {label}
-              <input
-                inputMode="numeric"
-                value={parts[i]}
-                onPaste={(event) => {
-                  const date = pastedCivilDate(
-                    event.clipboardData.getData("text"),
-                  );
-                  if (!date) return;
-                  const [year, month, day] = date.split("-");
-                  event.preventDefault();
-                  setError("");
-                  setParts([month, day, year]);
-                }}
-                maxLength={i === 2 ? 4 : 2}
-                aria-invalid={Boolean(error)}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setError("");
-                  setParts((current) =>
-                    current.map((part, index) => (index === i ? value : part)),
-                  );
-                }}
-              />
-            </label>
-          ))}
-        </div>
+        {manual ? (
+          <div className="birth-date-parts">
+            {["Month", "Day", "Year"].map((label, i) => (
+              <label key={label}>
+                {label}
+                <input
+                  inputMode="numeric"
+                  value={parts[i]}
+                  onPaste={(event) => {
+                    const date = pastedCivilDate(
+                      event.clipboardData.getData("text"),
+                    );
+                    if (!date) return;
+                    const [year, month, day] = date.split("-");
+                    event.preventDefault();
+                    setError("");
+                    setParts([month, day, year]);
+                  }}
+                  maxLength={i === 2 ? 4 : 2}
+                  aria-invalid={Boolean(error)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setError("");
+                    setParts((current) =>
+                      current.map((part, index) =>
+                        index === i ? value : part,
+                      ),
+                    );
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        ) : (
+          <DateCalendar
+            value={`${yearInput}-${monthInput.padStart(2, "0")}-${dayInput.padStart(2, "0")}`}
+            min={min}
+            max={max}
+            onChange={(date) => {
+              const [year, month, day] = date.split("-");
+              setParts([month, day, year]);
+              setError("");
+            }}
+          />
+        )}
         <button
           type="button"
-          aria-expanded={calendar}
-          onClick={() => setCalendar(!calendar)}
+          aria-expanded={manual}
+          onClick={() => setManual(!manual)}
         >
-          {calendar ? "Hide calendar" : "Choose from calendar"}
+          {manual ? "Use calendar" : "Enter date manually"}
         </button>
-        {calendar && (
-          <label>
-            Birth date calendar
-            <input
-              type="date"
-              min={min}
-              max={max}
-              value={
-                parts.every(Boolean) &&
-                civilDate(
-                  `${yearInput}-${monthInput.padStart(2, "0")}-${dayInput.padStart(2, "0")}`,
-                )
-                  ? `${yearInput}-${monthInput.padStart(2, "0")}-${dayInput.padStart(2, "0")}`
-                  : ""
-              }
-              onChange={(event) => {
-                const [year, month, day] = event.target.value.split("-");
-                setParts([month ?? "", day ?? "", year ?? ""]);
-                setError("");
-              }}
-            />
-          </label>
-        )}
+        <button
+          type="button"
+          disabled={!parts.some(Boolean)}
+          onClick={() => {
+            setParts(["", "", ""]);
+            setError("");
+          }}
+        >
+          Clear date
+        </button>
         <p className="retention-note" id={hint}>
-          Enter month, day, and a four-digit year. This stays on this device.
+          Your birth date stays on this device.
         </p>
         {error && <p role="alert">{error}</p>}
         <button disabled={!dirty || saving} type="submit">

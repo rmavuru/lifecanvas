@@ -1041,3 +1041,26 @@
 .birth-date-form button {
   margin-block-start: 0.5rem;
 }
+
+.retention-goal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-block: 0.6rem 1rem;
+}
+
+.retention-goals[data-list] {
+  grid-template-columns: 1fr;
+}
+
+.retention-goals[data-list] > li {
+  gap: 0.35rem;
+  padding-block: 0.45rem;
+}
+
+@media (min-width: 650px) {
+  .retention-goals:not([data-list]) > li > .retention-panel-heading {
+    min-height: 3.25rem;
+  }
+}

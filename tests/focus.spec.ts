@@ -271,3 +271,28 @@ test("finishes a full Pomodoro cycle without recording breaks or waiting time", 
     page.getByRole("listitem").filter({ hasText: "Deep work" }),
   ).toHaveCount(2);
 });
+
+test("immersive controls hide and reveal without moving the running timer", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/focus/");
+  await page.getByRole("button", { name: "Minimal timer mode" }).click();
+  await page.getByRole("button", { name: "Start focus", exact: true }).click();
+  const timer = page.getByRole("timer");
+  const pause = page.getByRole("button", { name: "Pause", exact: true });
+  const visibleBox = await timer.boundingBox();
+  await page.clock.fastForward(3500);
+  await expect(pause).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Show all timer controls" }),
+  ).toBeHidden();
+  expect(await timer.boundingBox()).toEqual(visibleBox);
+  await timer.hover();
+  await expect(pause).toBeVisible();
+  await pause.click();
+  await page.clock.fastForward(3500);
+  await expect(
+    page.getByRole("button", { name: "Resume", exact: true }),
+  ).toBeVisible();
+});
