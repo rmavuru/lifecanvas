@@ -1,0 +1,58 @@
+{
+  "misty-forest": {
+    "wide": 1672,
+    "medium": 960,
+    "portrait": 529,
+    "compact": 360,
+    "height": 941
+  },
+  "rainy-cafe": {
+    "wide": 1672,
+    "medium": 960,
+    "portrait": 529,
+    "compact": 360,
+    "height": 941
+  },
+  "ocean-escape": {
+    "wide": 1672,
+    "medium": 960,
+    "portrait": 529,
+    "compact": 360,
+    "height": 941
+  },
+  "zen-garden": {
+    "wide": 1672,
+    "medium": 960,
+    "portrait": 529,
+    "compact": 360,
+    "height": 941
+  },
+  "winter-cabin": {
+    "wide": 1672,
+    "medium": 960,
+    "portrait": 529,
+    "compact": 360,
+    "height": 941
+  },
+  "grand-library": {
+    "wide": 1672,
+    "medium": 960,
+    "portrait": 529,
+    "compact": 360,
+    "height": 941
+  },
+  "tokyo-nights": {
+    "wide": 1672,
+    "medium": 960,
+    "portrait": 529,
+    "compact": 360,
+    "height": 941
+  },
+  "alpine-retreat": {
+    "wide": 1672,
+    "medium": 960,
+    "portrait": 529,
+    "compact": 360,
+    "height": 941
+  }
+}

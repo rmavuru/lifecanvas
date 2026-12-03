@@ -1,0 +1,1066 @@
+.retention {
+  --retention-grid-past: var(--accent);
+  --retention-grid-future: var(--accent-soft);
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding-block: clamp(0.5rem, 2vw, 1.5rem) 3rem;
+  color: var(--ink, #1a2823);
+}
+
+.retention h1,
+.retention h2,
+.retention h3,
+.retention p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.retention h1 {
+  font-family: var(--display, Georgia, serif);
+  font-size: clamp(2.75rem, 8vw, 6rem);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: -0.065em;
+}
+
+.retention h2 {
+  font-family: var(--display, Georgia, serif);
+  font-size: clamp(1.4rem, 3.5vw, 2rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.026em;
+}
+
+.retention h3 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.retention :is(button, input):focus-visible,
+.retention summary:focus-visible {
+  outline: 2px solid var(--accent, #2d765e);
+  outline-offset: 3px;
+}
+
+.retention-hero {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.75rem;
+  padding-block-end: 2rem;
+  margin-block-end: 1rem;
+  border-bottom: 1px solid var(--line, #d8e2da);
+}
+
+.retention-hero > div {
+  display: grid;
+  gap: 1.1rem;
+  justify-items: start;
+}
+
+.retention-hero > .retention-actions {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.retention-hero p {
+  max-width: 43ch;
+  color: var(--muted, #506159);
+}
+
+.retention-hero .retention-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.retention-clock {
+  font-size: clamp(1.6rem, 5vw, 2.8rem);
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.retention-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.retention-wide {
+  grid-column: 1 / -1;
+}
+
+.retention-panel {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.85rem;
+  min-width: 0;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #d8e2da);
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.retention-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.retention-note {
+  color: var(--muted, #506159);
+  font-size: 0.9rem;
+}
+
+.retention-value {
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.065em;
+}
+
+.retention-progress {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.retention-progress > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.retention-progress progress {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--retention-grid-future);
+  appearance: none;
+}
+
+.retention-progress progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--retention-grid-future);
+}
+
+.retention-progress progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--retention-grid-past);
+}
+
+.retention-progress progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--retention-grid-past);
+}
+
+.retention-button,
+.retention-text-button,
+.retention-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.5rem 0.85rem;
+}
+
+.retention-button {
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: var(--accent, #29614e);
+  color: var(--accent-ink, white);
+}
+
+.retention-secondary,
+.retention-tabs button {
+  border: 1px solid var(--line, #d8e2da);
+  background: transparent;
+  color: inherit;
+}
+
+.retention-button:hover,
+.retention-tabs button:hover {
+  border-color: currentColor;
+}
+
+.retention-text-button {
+  border: 0;
+  padding-inline: 0.45rem;
+  color: inherit;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+
+.retention-danger,
+.retention-error {
+  color: var(--danger, #a32b1d);
+}
+
+.retention-error {
+  grid-column: 1 / -1;
+}
+
+.retention-form,
+.retention-priorities,
+.retention-inline-label,
+.retention-share {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  width: 100%;
+}
+
+.retention-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.retention-form label,
+.retention-visual-options > label:not(.retention-checkbox) {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.retention label {
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.retention input:not([type="checkbox"]),
+.retention select {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid var(--line, #d8e2da);
+  border-radius: 0.55rem;
+  color: inherit;
+  background: var(--paper, #f7f8f4);
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.retention-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  grid-column: 1 / -1;
+}
+
+.retention summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+
+.retention details[open] > summary {
+  margin-block-end: 0.9rem;
+}
+
+.retention-list,
+.retention-goals {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.retention-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  justify-content: space-between;
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--line, #d8e2da);
+  overflow-wrap: anywhere;
+}
+
+.retention-list li > div {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 0.2rem;
+}
+
+.retention-list time,
+.retention-list li div span {
+  color: var(--muted, #506159);
+  font-size: 0.88rem;
+}
+
+.retention-goals {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+
+.retention-goals > li {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--line, #d8e2da);
+  border-radius: 0.75rem;
+}
+
+.retention-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.32rem 0.55rem;
+  width: fit-content;
+  border-radius: 0.45rem;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.retention-status {
+  font-size: 0.9rem;
+}
+
+.retention-periods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0;
+}
+
+.retention-periods > div {
+  display: grid;
+  gap: 0.2rem;
+  padding-block: 0.45rem;
+  border-bottom: 1px solid var(--line, #d8e2da);
+}
+
+.retention-periods dt {
+  color: var(--muted, #506159);
+  font-size: 0.87rem;
+}
+
+.retention-periods dd {
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.retention-heatmap {
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: max(2px, min(0.45vw, 5px));
+  width: min(100%, 23rem);
+}
+
+.retention-heatmap span,
+.retention-swatch {
+  aspect-ratio: 1;
+  border-radius: 20%;
+}
+
+.retention-heatmap span[data-level="0"],
+.retention-swatch[data-level="0"] {
+  background: var(--retention-grid-future);
+}
+
+.retention-heatmap span[data-level="1"],
+.retention-swatch[data-level="1"] {
+  background: color-mix(
+    in srgb,
+    var(--retention-grid-past),
+    var(--retention-grid-future) 66%
+  );
+}
+
+.retention-heatmap span[data-level="2"],
+.retention-swatch[data-level="2"] {
+  background: color-mix(
+    in srgb,
+    var(--retention-grid-past),
+    var(--retention-grid-future) 33%
+  );
+}
+
+.retention-heatmap span[data-level="3"],
+.retention-swatch[data-level="3"] {
+  background: var(--retention-grid-past);
+}
+
+.retention-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted, #506159);
+  font-size: 0.85rem;
+}
+
+.retention-swatch {
+  width: 0.8rem;
+}
+
+.retention-heatmap-details {
+  width: 100%;
+}
+
+.retention-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-block-end: 0.3rem;
+  gap: 0.35rem;
+}
+
+.retention-tabs button {
+  border-radius: 0.6rem;
+}
+
+.retention-tabs button[aria-pressed="true"] {
+  background: var(--accent, #29614e);
+  color: var(--accent-ink, white);
+}
+
+.retention-time-grid {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+}
+
+@media (width <= 43rem) {
+  .retention-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .retention-heatmap span:not([data-level="future"]),
+  .retention-swatch {
+    border: 1px solid CanvasText;
+  }
+}
+
+.retention-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.retention-priority {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.retention input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+  cursor: pointer;
+}
+
+.retention input[type="checkbox"]:disabled {
+  cursor: default;
+}
+
+.retention-priority[data-done] input:not([type="checkbox"]) {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.retention-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.retention-focus-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--retention-bars), minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(0.22rem, 1.25vw, 0.65rem);
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.retention-focus-bars[data-compact] {
+  gap: clamp(2px, 0.45vw, 5px);
+}
+
+.retention-focus-bars li {
+  display: grid;
+  gap: 0.38rem;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.retention-focus-bars li[data-today] {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.retention-focus-bar {
+  display: flex;
+  align-items: end;
+  height: clamp(2.8rem, 7vw, 4.4rem);
+  background: var(--retention-grid-future);
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+
+.retention-focus-bars[data-compact] .retention-focus-bar {
+  height: 2.6rem;
+  border-radius: 0.2rem;
+}
+
+.retention-focus-bars li[data-future] .retention-focus-bar {
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+
+.retention-focus-bars li[data-today] .retention-focus-bar {
+  outline: 1px solid var(--retention-grid-past);
+  outline-offset: 1px;
+}
+
+.retention-focus-bar > span {
+  display: block;
+  background: var(--retention-grid-past);
+  width: 100%;
+}
+
+.retention-template {
+  grid-column: 1 / -1;
+}
+
+.retention-form .retention-template select {
+  max-width: 24rem;
+}
+
+.retention-share {
+  gap: 0.5rem;
+}
+
+.retention-share .lc-share-format {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.retention-share-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.4rem 0.75rem;
+  width: 100%;
+}
+
+.retention-visualizer {
+  --retention-grid-marker: #ffd16b;
+}
+
+.retention-visualizer[data-palette="fern"] {
+  --retention-grid-past: #387b69;
+  --retention-grid-future: #dbe8e1;
+}
+
+.retention-visualizer[data-palette="indigo"] {
+  --retention-grid-past: #51479a;
+  --retention-grid-future: #e0ddf4;
+}
+
+.retention-visualizer[data-palette="clay"] {
+  --retention-grid-past: #a04d3a;
+  --retention-grid-future: #f0ded6;
+}
+
+[data-theme="dark"] .retention-visualizer[data-palette="fern"] {
+  --retention-grid-past: #8dd4bb;
+  --retention-grid-future: #334840;
+}
+
+[data-theme="dark"] .retention-visualizer[data-palette="indigo"] {
+  --retention-grid-past: #aaa1ff;
+  --retention-grid-future: #373353;
+}
+
+[data-theme="dark"] .retention-visualizer[data-palette="clay"] {
+  --retention-grid-past: #e89c85;
+  --retention-grid-future: #4d3531;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .retention-visualizer[data-palette="fern"] {
+    --retention-grid-past: #8dd4bb;
+    --retention-grid-future: #334840;
+  }
+
+  [data-theme="system"] .retention-visualizer[data-palette="indigo"] {
+    --retention-grid-past: #aaa1ff;
+    --retention-grid-future: #373353;
+  }
+
+  [data-theme="system"] .retention-visualizer[data-palette="clay"] {
+    --retention-grid-past: #e89c85;
+    --retention-grid-future: #4d3531;
+  }
+}
+
+.retention-visual-layout,
+.retention-visual-main,
+.retention-visual-options {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  width: 100%;
+  gap: 1rem;
+}
+
+.retention-visual-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.retention-visual-options {
+  justify-items: start;
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+
+.retention-visual-options > label:not(.retention-checkbox) {
+  max-width: 22rem;
+}
+
+.retention-visual-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.8rem;
+}
+
+.retention-time-legend {
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.retention-time-legend span:not(:first-child)[aria-hidden] {
+  margin-left: 0.25rem;
+}
+
+.retention-year-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.35rem, 1.3vw, 0.8rem);
+}
+
+.retention-month {
+  min-width: 0;
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  padding: clamp(0.5rem, 1.1vw, 0.8rem);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+
+.retention-month h3 {
+  font-size: 0.86rem;
+}
+
+.retention-month-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, 0.35vw, 4px);
+}
+
+.retention-month-days span {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: var(--retention-grid-future);
+}
+
+.retention-month-days span[data-elapsed] {
+  background: var(--retention-grid-past);
+}
+
+.retention-month-days span[data-marked]::after,
+.retention-milestone-key {
+  content: "";
+  width: 50%;
+  aspect-ratio: 1;
+  border-radius: 18%;
+  background: var(--retention-grid-marker);
+  outline: 1px solid #705020;
+  transform: rotate(45deg);
+}
+
+.retention-month-days span[data-marked]::after {
+  position: absolute;
+  inset: 25%;
+}
+
+.retention-milestone-key {
+  width: 0.6rem;
+}
+
+.retention-marker-list {
+  width: 100%;
+}
+
+@media (min-width: 38rem) {
+  .retention-year-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 74rem) {
+  .retention-visual-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 29%);
+    gap: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  .retention-visual-options {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    padding-top: 0;
+    padding-left: clamp(0.8rem, 2vw, 1.35rem);
+  }
+}
+
+@media (min-width: 80rem) {
+  .retention-year-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.wisdom-card {
+  grid-column: 1 / -1;
+}
+.wisdom-card figure {
+  margin: 0.55rem 0 0.8rem;
+}
+.wisdom-card blockquote {
+  margin: 0 0 0.4rem;
+  font: 500 clamp(1.25rem, 3vw, 1.8rem)/1.35 var(--display);
+}
+.wisdom-card figcaption {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.wisdom-card details {
+  margin-top: 0.7rem;
+}
+.wisdom-card summary {
+  cursor: pointer;
+  padding-block: 0.32rem;
+}
+.wisdom-card label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+.wisdom-card fieldset {
+  margin: 0.8rem 0 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.life-map-swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+.life-map-week {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.retention-time-grid {
+  cursor: crosshair;
+}
+
+.life-map-month-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.life-map-month-heading span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.retention-month-days [data-today="true"] {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.wisdom-card {
+  border-inline-start: 3px solid #c5a46d;
+}
+
+.wisdom-card blockquote {
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  line-height: 1.28;
+}
+
+.wisdom-card .wisdom-actions .button-row {
+  margin-block: 8px 0;
+}
+
+@media (max-width: 760px) {
+  .retention-panel.wisdom-card {
+    padding-block: 12px;
+  }
+
+  .wisdom-card figure {
+    margin-block: 7px;
+  }
+}
+
+.journey-overview h2 {
+  font-size: clamp(1.6rem, 4vw, 2.7rem);
+  line-height: 1.08;
+}
+
+.journey-timeline {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin-block: 26px;
+  padding: 0;
+}
+
+.journey-timeline li {
+  border-top: 3px solid var(--accent);
+  display: grid;
+  gap: 5px;
+  padding: 13px 6px 0 0;
+}
+
+.journey-timeline li[aria-current] {
+  border-color: #c5a46d;
+}
+
+.journey-timeline li:last-child {
+  border-top-style: dashed;
+  border-color: var(--muted);
+}
+
+.journey-timeline span,
+.journey-moments time {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.journey-moments {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+
+.journey-moments li {
+  border-inline-start: 4px solid var(--accent);
+  display: grid;
+  gap: 4px;
+  padding: 6px 12px;
+}
+
+.retention-hero h1 {
+  font-size: clamp(2rem, 5vw, 3.6rem);
+}
+.retention-panel.today-perspective {
+  align-self: start;
+}
+.retention-panel.today-perspective {
+  display: block;
+}
+
+.today-perspective::details-content {
+  inline-size: 100%;
+}
+
+.today-perspective > .retention-progress {
+  margin-block-start: 0.85rem;
+}
+.today-perspective summary,
+.retention-goals summary {
+  cursor: pointer;
+}
+.retention-month-days [data-chapter] {
+  border-radius: 1px;
+}
+
+.retention-visualizer:not(:has([aria-expanded="true"]))
+  .retention-visual-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.retention-visualizer:not(:has([aria-expanded="true"]))
+  .retention-visual-options {
+  border-left: 0;
+  border-top: 1px solid var(--line);
+  padding: 8px 0 0;
+}
+
+@media (min-width: 1100px) {
+  .retention-year-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.wisdom-actions button {
+  display: grid;
+  min-height: 42px;
+  min-width: 42px;
+  padding: 0;
+  place-items: center;
+}
+
+.wisdom-actions [aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (min-width: 360px) and (max-width: 760px) {
+  .retention-year-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .retention-month {
+    gap: 5px;
+    padding: 6px;
+  }
+}
+
+.retention-export-dialog {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  max-width: min(92vw, 460px);
+  padding: 18px;
+  width: 100%;
+}
+
+.retention-export-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.goal-options {
+  display: flex;
+  flex: none;
+}
+.goal-options > button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.retention-goals > li > .retention-panel-heading {
+  flex-wrap: nowrap;
+}
+.retention-goals h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.retention-goal-metric {
+  color: var(--ink);
+  font: 550 clamp(1.3rem, 3vw, 1.7rem)/1.1 var(--display);
+}
+.retention-goal-metric span {
+  color: var(--muted);
+  font:
+    0.85rem "Inter Variable",
+    system-ui,
+    sans-serif;
+}
+
+.birth-date-form {
+  width: 100%;
+}
+
+.birth-date-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.birth-date-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.birth-date-parts input {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0.45rem;
+}
+
+.birth-date-form button {
+  margin-block-start: 0.5rem;
+}
+
+.retention-goal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-block: 0.6rem 1rem;
+}
+
+.retention-goals[data-list] {
+  grid-template-columns: 1fr;
+}
+
+.retention-goals[data-list] > li {
+  gap: 0.35rem;
+  padding-block: 0.45rem;
+}
+
+@media (min-width: 650px) {
+  .retention-goals:not([data-list]) > li > .retention-panel-heading {
+    min-height: 3.25rem;
+  }
+}

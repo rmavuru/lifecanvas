@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="First Light app icon">
+  <rect width="64" height="64" rx="14" fill="#214e3e"/>
+  <path d="M17 39a15 15 0 0 1 30 0" fill="#d9b97e"/>
+  <path d="M12 43h40M18 51h28" fill="none" stroke="#f8f7f4" stroke-width="4" stroke-linecap="round"/>
+</svg>

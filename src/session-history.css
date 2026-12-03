@@ -1,0 +1,45 @@
+.session-history .history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.session-history label {
+  display: grid;
+  gap: 4px;
+}
+
+.session-history .retention-form {
+  display: grid;
+  flex-basis: 100%;
+  gap: 8px;
+}
+
+.session-history > ul {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+}
+
+.session-history > ul > li {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 0;
+}
+
+.session-history li > div:first-child {
+  flex: 1 0 40%;
+}
+
+.session-history p {
+  color: var(--muted);
+  margin: 3px 0;
+}
+
+.session-history details summary {
+  cursor: pointer;
+}

@@ -1,0 +1,1141 @@
+.lc-focus {
+  color: var(--ink);
+}
+
+.lc-focus button {
+  cursor: pointer;
+  font: inherit;
+}
+
+.lc-focus button:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+
+.lc-focus p {
+  margin: 0;
+}
+
+.lc-focus-scene {
+  align-items: center;
+  background: var(--scene-color, #20392b);
+  color: var(--photo-ink);
+  display: grid;
+  isolation: isolate;
+  justify-items: center;
+  min-height: max(435px, calc(100svh - var(--focus-nav-height, 64px)));
+  overflow: hidden;
+  padding: 78px 16px 132px;
+  position: relative;
+  text-align: center;
+}
+
+.lc-focus-scene:fullscreen,
+.lc-focus-scene.lc-focus-immersive {
+  height: 100%;
+  min-height: 100dvh;
+  padding-top: max(78px, calc(env(safe-area-inset-top) + 56px));
+  padding-bottom: max(132px, calc(env(safe-area-inset-bottom) + 88px));
+  width: 100%;
+}
+
+.lc-focus-scene.lc-focus-immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.lc-focus-scene:focus-visible {
+  outline-offset: -5px;
+}
+
+.lc-focus-picture,
+.lc-focus-scene::before {
+  inset: 0;
+  position: absolute;
+  pointer-events: none;
+}
+
+.lc-focus-picture {
+  opacity: 0;
+  z-index: -2;
+  transition: opacity 460ms ease-out;
+}
+
+.lc-focus-picture[data-ready="true"] {
+  opacity: 1;
+}
+
+.lc-focus-picture[data-previous="true"] {
+  z-index: -3;
+}
+
+.lc-focus-picture img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 51%;
+  width: 100%;
+}
+
+.lc-focus-scene::before {
+  background:
+    radial-gradient(ellipse at 50% 51%, #00000065, transparent 68%),
+    linear-gradient(
+      180deg,
+      #00000060,
+      transparent 29%,
+      transparent 70%,
+      #000000a8
+    ),
+    rgb(0 0 0 / var(--scene-dim, 0.2));
+  content: "";
+  z-index: -1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc-focus-picture[data-motion="true"] img {
+    animation: lc-focus-drift 46s ease-in-out infinite alternate;
+  }
+
+  @keyframes lc-focus-drift {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.045) translate(-0.3%, -0.3%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-focus-picture {
+    transition: none;
+  }
+}
+
+.lc-focus-scene-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  left: max(clamp(16px, 3vw, 42px), env(safe-area-inset-left));
+  position: absolute;
+  right: max(clamp(16px, 3vw, 42px), env(safe-area-inset-right));
+  top: max(clamp(16px, 3vh, 36px), calc(env(safe-area-inset-top) + 8px));
+}
+
+.lc-focus button.lc-focus-scene-name,
+.lc-focus-icons button,
+.lc-focus-modes,
+.lc-focus-reset,
+.lc-focus-dock,
+.lc-focus-reveal,
+.lc-focus-live,
+.lc-focus-scene-intention {
+  background: var(--photo-control-glass);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: var(--photo-ink);
+}
+
+.lc-focus button.lc-focus-scene-name {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.875rem;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
+.lc-focus button.lc-focus-scene-name svg {
+  color: var(--photo-selection);
+}
+
+.lc-focus-icons {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.lc-focus-icons button,
+.lc-focus-reset {
+  align-items: center;
+  border-radius: 50%;
+  display: inline-grid;
+  min-height: 44px;
+  min-width: 44px;
+  place-items: center;
+}
+
+.lc-focus button.lc-focus-scene-name:hover,
+.lc-focus-icons button:hover,
+.lc-focus-icons button[aria-pressed="true"],
+.lc-focus-reset:hover,
+.lc-focus-reveal:hover,
+.lc-focus-modes button:hover:not(:disabled):not([aria-pressed="true"]),
+.lc-focus-dock button:hover {
+  background: var(--photo-control-hover);
+}
+
+.lc-focus-center {
+  min-width: 0;
+  width: 100%;
+}
+
+.lc-focus-modebar {
+  min-height: 46px;
+}
+
+.lc-focus-modes {
+  border-radius: 100px;
+  display: inline-flex;
+  gap: 1px;
+  padding: 3px;
+}
+
+.lc-focus-modes button {
+  background: transparent;
+  border: 0;
+  border-radius: 100px;
+  color: var(--photo-ink);
+  font-size: 0.875rem;
+  min-height: 40px;
+  padding: 0 clamp(9px, 2vw, 17px);
+}
+
+.lc-focus-modes button[aria-pressed="true"] {
+  background: var(--photo-selection);
+  color: var(--photo-control);
+}
+
+.lc-focus-timer {
+  font-family: var(--display);
+  font-size: clamp(72px, 15vw, 200px);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 400;
+  letter-spacing: -0.075em;
+  line-height: 0.96;
+  margin: 19px 0 11px;
+  text-shadow:
+    0 2px 14px rgba(0, 0, 0, 0.74),
+    0 1px 2px #141414;
+}
+
+.lc-focus-scene[data-timer-font="clean"] .lc-focus-timer {
+  font-family: "Inter Variable", system-ui, sans-serif;
+  font-weight: 390;
+  letter-spacing: -0.085em;
+}
+
+.lc-focus-scene[data-timer-font="mono"] .lc-focus-timer {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: clamp(61px, 13vw, 171px);
+  letter-spacing: -0.09em;
+}
+
+.lc-focus-scene[data-timer-font] .lc-focus-timer[data-long="true"] {
+  font-size: clamp(44px, 12vw, 155px);
+}
+
+.lc-focus-scene .lc-focus-timer[aria-label="Local time"] {
+  font-size: clamp(40px, 9vw, 120px);
+  letter-spacing: -0.05em;
+  line-height: 1.12;
+}
+
+.lc-focus-clock-date {
+  margin-top: 10px !important;
+  font-size: clamp(0.9rem, 2vw, 1.125rem);
+  text-shadow:
+    0 1px 4px #111111,
+    0 1px 10px #111111;
+}
+
+.lc-focus-timer-label {
+  color: var(--photo-ink);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.17em;
+  text-shadow:
+    0 1px 4px #111111,
+    0 1px 9px #111111;
+}
+
+.lc-focus-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: clamp(18px, 4vh, 31px);
+}
+
+.lc-focus button.lc-focus-start {
+  align-items: center;
+  background: var(--photo-selection);
+  border: 1px solid var(--photo-selection);
+  border-radius: 999px;
+  color: var(--photo-control);
+  display: flex;
+  font-weight: 700;
+  gap: 10px;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 clamp(17px, 2.6vw, 30px);
+}
+
+.lc-focus button.lc-focus-start:hover {
+  background: var(--photo-selection-hover);
+}
+
+.lc-focus button.lc-focus-save {
+  border-radius: 999px;
+  font-size: 0.9rem;
+  padding: 0 12px;
+}
+
+.lc-focus-scene-intention,
+.lc-focus-live {
+  align-self: start;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  max-width: min(440px, calc(100vw - 35px));
+  overflow-wrap: anywhere;
+  padding: 7px 13px;
+  position: absolute;
+}
+
+.lc-focus-scene-intention {
+  bottom: max(107px, calc(env(safe-area-inset-bottom) + 91px));
+}
+
+.lc-focus-live {
+  align-items: center;
+  bottom: max(80px, calc(env(safe-area-inset-bottom) + 69px));
+  display: flex;
+  gap: 8px;
+  z-index: 1;
+}
+
+.lc-focus-tools {
+  align-items: center;
+  bottom: max(clamp(16px, 4vh, 34px), calc(env(safe-area-inset-bottom) + 12px));
+  display: grid;
+  inset-inline: 10px;
+  justify-items: center;
+  position: absolute;
+}
+
+.lc-focus-dock {
+  border-radius: 20px;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+}
+
+.lc-focus-dock button {
+  align-content: center;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 15px;
+  color: var(--photo-ink);
+  display: grid;
+  font-size: 0.78rem;
+  gap: 5px;
+  justify-items: center;
+  min-height: 55px;
+  min-width: 64px;
+  padding: 6px 12px;
+}
+
+.lc-focus-dock .lc-focus-audio-on {
+  background: var(--photo-selection);
+  color: var(--photo-control);
+}
+
+.lc-focus-dock .lc-focus-audio-on:hover {
+  background: var(--photo-selection-hover);
+}
+
+.lc-focus button.lc-focus-reveal {
+  border-radius: 100px;
+  font-size: 0.875rem;
+  min-height: 44px;
+  padding: 7px 14px;
+}
+
+.lc-focus-scene button:focus-visible {
+  outline-color: var(--photo-selection);
+}
+
+.lc-focus-dialog {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  bottom: 22px;
+  color: var(--ink);
+  margin: auto 22px 0 auto;
+  max-height: min(760px, calc(100dvh - 46px));
+  max-width: calc(100vw - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  width: 422px;
+}
+
+.lc-focus-dialog[open] {
+  display: block;
+}
+
+.lc-focus-dialog::backdrop {
+  background: rgb(0 0 0 / 33%);
+}
+
+.lc-focus-dialog-wide {
+  width: 570px;
+}
+
+.lc-focus-dialog-content {
+  text-align: left;
+}
+
+.lc-focus-dialog-head {
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 14px 19px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.lc-focus-dialog-head h2 {
+  font-size: clamp(1.56rem, 4vw, 1.9rem);
+  margin: 0;
+  letter-spacing: -0.06em;
+  line-height: 1.03;
+}
+
+.lc-focus-dialog-head h2:focus {
+  outline: none;
+}
+
+.lc-focus button.lc-focus-close {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  display: grid;
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  place-items: center;
+}
+
+.lc-focus-dialog-body {
+  padding: 16px 19px 19px;
+}
+
+.lc-focus-dialog button:focus-visible {
+  outline-color: var(--accent);
+}
+
+.lc-focus button.lc-focus-secondary,
+.lc-focus-chips button {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  color: var(--ink);
+  display: inline-flex;
+  font-size: 0.875rem;
+  font-weight: 600;
+  gap: 6px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 7px 12px;
+}
+
+.lc-focus button.lc-focus-secondary:hover:not(:disabled),
+.lc-focus-chips button:hover:not(:disabled),
+.lc-focus button.lc-focus-close:hover {
+  border-color: var(--accent);
+}
+
+.lc-focus button.lc-focus-secondary[aria-pressed="true"],
+.lc-focus button.lc-focus-secondary.lc-focus-strong {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.lc-focus-environment-actions,
+.lc-focus-share-actions,
+.lc-focus-history-toolbar {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lc-focus-environment-actions,
+.lc-focus-history-toolbar {
+  margin-bottom: 13px;
+}
+
+.lc-focus-share-actions,
+.lc-focus-share-url {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 11px;
+}
+
+.lc-focus-share-actions .lc-share-format {
+  flex: 1 1 130px;
+}
+
+.lc-focus-env-grid {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lc-focus-env-item {
+  min-width: 0;
+  position: relative;
+}
+
+.lc-focus button.lc-focus-env {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  display: grid;
+  min-width: 0;
+  padding: 4px 4px 7px;
+  text-align: left;
+  width: 100%;
+}
+
+.lc-focus button.lc-focus-env:hover,
+.lc-focus button.lc-focus-env[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.lc-focus-thumb {
+  aspect-ratio: 1.86;
+  border-radius: 8px;
+  display: block;
+  margin-bottom: 6px;
+  overflow: hidden;
+  position: relative;
+}
+
+.lc-focus-thumb img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.lc-focus-favorite,
+.lc-focus-selection {
+  background: var(--photo-selection);
+  border: 1px solid var(--photo-selection);
+  border-radius: 50%;
+  color: var(--photo-control);
+  display: grid;
+  place-items: center;
+  position: absolute;
+}
+
+.lc-focus-favorite {
+  background: var(--photo-control);
+  border-color: rgba(255, 255, 255, 0.58);
+  color: var(--photo-ink);
+  min-height: 44px;
+  min-width: 44px;
+  right: 8px;
+  top: 8px;
+}
+
+.lc-focus-favorite[aria-pressed="true"],
+.lc-focus-favorite:hover {
+  background: var(--photo-selection);
+  color: var(--photo-control);
+}
+
+.lc-focus-selection {
+  height: 24px;
+  left: 5px;
+  top: 5px;
+  width: 24px;
+}
+
+.lc-focus-env-name,
+.lc-focus-env-type {
+  line-height: 1.22;
+  margin: 2px 4px 0;
+}
+
+.lc-focus-env-name {
+  font-size: 0.875rem;
+  font-weight: 680;
+}
+
+.lc-focus-env-type {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.lc-focus-sound-top {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.lc-focus-sound-top p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.lc-focus-audio-notice,
+.lc-focus-lock-note {
+  background: var(--accent-soft);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 0.875rem;
+  margin-bottom: 10px !important;
+}
+
+.lc-focus-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.lc-focus-chips button {
+  min-height: 40px;
+}
+
+.lc-focus-master,
+.lc-focus-tracks label {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+}
+
+.lc-focus-master {
+  border-bottom: 1px solid var(--line);
+  grid-template-columns: 1fr auto;
+  margin: 10px 0;
+  padding-bottom: 12px;
+}
+
+.lc-focus-master label {
+  display: grid;
+  font-size: 0.875rem;
+  gap: 4px;
+}
+
+.lc-focus-tracks {
+  display: grid;
+  gap: 4px;
+}
+
+.lc-focus-tracks label {
+  background: var(--paper);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  grid-template-columns: 23px 1fr minmax(60px, 43%);
+  min-height: 48px;
+  padding: 0 8px;
+}
+
+.lc-focus-tracks label[data-active="true"] {
+  background: var(--accent-soft);
+  border-color: var(--line);
+  font-weight: 620;
+}
+
+.lc-focus-tracks svg {
+  color: var(--accent);
+  justify-self: center;
+}
+
+.lc-focus input,
+.lc-focus select {
+  font: inherit;
+  min-width: 0;
+}
+
+.lc-focus input[type="range"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+  min-height: 24px;
+  width: 100%;
+}
+
+.lc-focus input[type="checkbox"] {
+  accent-color: var(--accent);
+  height: 18px;
+  margin: 0;
+  width: 18px;
+}
+
+.lc-focus input:not([type="range"], [type="checkbox"]),
+.lc-focus select {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  min-height: 44px;
+  padding: 8px 10px;
+  width: 100%;
+}
+
+.lc-focus-settings {
+  border: 0;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.lc-focus-settings label,
+.lc-focus-share-url {
+  display: grid;
+  font-size: 0.875rem;
+  gap: 5px;
+  min-width: 0;
+}
+
+.lc-focus-settings label.lc-focus-checkbox {
+  align-items: center;
+  cursor: pointer;
+  gap: 8px;
+  grid-template-columns: auto 1fr;
+  min-height: 44px;
+}
+
+.lc-focus-form-row {
+  align-items: end;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lc-focus-category {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.lc-focus-notify {
+  margin-top: 13px;
+}
+
+.lc-focus-appearance {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 10px;
+}
+
+.lc-focus-appearance legend {
+  font-weight: 650;
+  padding-right: 10px;
+}
+
+.lc-focus-history ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lc-focus-history li {
+  align-items: center;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 7px;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+
+.lc-focus-history li > div {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+
+.lc-focus-history li > div:last-child {
+  justify-content: end;
+  text-align: right;
+}
+
+.lc-focus-history li time,
+.lc-focus-empty {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.lc-focus-visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (max-width: 650px) {
+  .lc-focus-dialog {
+    border-radius: 20px 20px 0 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: auto 0 0;
+    max-height: min(82dvh, 750px);
+    max-width: 100vw;
+    width: 100vw;
+  }
+
+  .lc-focus-dialog-body {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .lc-focus-picture img {
+    object-position: 50% 53%;
+  }
+
+  .lc-focus-tools {
+    bottom: max(19px, calc(env(safe-area-inset-bottom) + 7px));
+  }
+
+  .lc-focus-timer {
+    font-size: clamp(71px, 21vw, 132px);
+  }
+
+  .lc-focus-scene[data-timer-font="mono"] .lc-focus-timer {
+    font-size: clamp(62px, 17vw, 105px);
+  }
+}
+
+@media (max-width: 350px) {
+  .lc-focus-dock button {
+    min-width: 55px;
+    padding-inline: 5px;
+    font-size: 0.74rem;
+  }
+
+  .lc-focus-modes button {
+    font-size: 0.75rem;
+    padding: 0 6px;
+  }
+
+  .lc-focus-timer {
+    font-size: 66px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .lc-focus-scene:fullscreen,
+  .lc-focus-scene.lc-focus-immersive {
+    padding: 51px 16px 70px;
+  }
+
+  .lc-focus-timer,
+  .lc-focus-scene[data-timer-font="mono"] .lc-focus-timer {
+    font-size: min(21vh, 105px);
+    margin: 8px 0;
+  }
+
+  .lc-focus-tools {
+    bottom: 7px;
+  }
+
+  .lc-focus-actions {
+    margin-top: 10px;
+  }
+
+  .lc-focus button.lc-focus-start {
+    min-height: 44px;
+  }
+}
+
+.lc-focus-dim {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.85rem 0;
+  max-width: 20rem;
+}
+.lc-focus-metronome {
+  margin: 1rem 0 0;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.lc-focus-metronome legend {
+  padding-inline: 0.35rem;
+  font-weight: 650;
+}
+.lc-focus-metronome-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 42px;
+}
+.lc-focus-metronome-controls {
+  display: grid;
+  gap: 0.8rem;
+}
+.lc-focus-metronome-controls label {
+  display: grid;
+  gap: 0.35rem;
+}
+.lc-focus-metronome-controls output {
+  color: var(--muted);
+}
+.lc-focus-wisdom {
+  max-width: min(36rem, 78vw);
+  margin: 0.8rem auto;
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  background: var(--photo-control-glass);
+  color: white;
+}
+.lc-focus-wisdom blockquote {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1rem, 3vw, 1.25rem);
+}
+.lc-focus-wisdom figcaption {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--photo-selection);
+}
+
+.lc-focus-completion {
+  background: var(--photo-control-glass);
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 18px;
+  color: white;
+  margin: 12px auto 0;
+  max-width: min(550px, 90vw);
+  padding: 14px;
+}
+
+.lc-focus-completion strong {
+  font-size: 1.35rem;
+}
+
+.lc-focus-completion p {
+  margin: 5px 0 10px;
+}
+
+.lc-focus-completion .lc-focus-actions {
+  flex-wrap: wrap;
+}
+
+.lc-focus-live[hidden] {
+  display: none;
+}
+
+.lc-focus-scene {
+  --timer-size: 15vw;
+  --timer-height-cap: 55svh;
+}
+
+.lc-focus-scene[data-presentation="minimal"] {
+  --timer-size: 22vw;
+}
+.lc-focus-scene[data-presentation="fullscreen"] {
+  --timer-size: 31.5vw;
+}
+.lc-focus-scene[data-timer-size="Compact"] {
+  --timer-size: 14vw;
+}
+.lc-focus-scene[data-timer-size="Large"] {
+  --timer-size: 21vw;
+}
+.lc-focus-scene[data-timer-size="Immersive"] {
+  --timer-size: 31.5vw;
+}
+.lc-focus-scene[data-timer-size="Maximum"] {
+  --timer-size: 34vw;
+}
+
+.lc-focus-scene[data-timer-font] .lc-focus-timer {
+  font-size: min(
+    calc(var(--timer-size) * var(--timer-scale, 1)),
+    35vw,
+    var(--timer-height-cap)
+  );
+  white-space: nowrap;
+}
+
+.lc-focus-scene[data-timer-font] .lc-focus-timer[data-long="true"] {
+  font-size: min(
+    calc(var(--timer-size) * 0.64 * var(--timer-scale, 1)),
+    23vw,
+    var(--timer-height-cap)
+  );
+}
+
+.lc-focus-scene[data-timer-font] .lc-focus-timer[aria-label="Local time"] {
+  font-size: min(
+    calc(var(--timer-size) * 0.53 * var(--timer-scale, 1)),
+    17.5vw,
+    30svh
+  );
+}
+
+.lc-focus-scene:has(.lc-focus-completion) .lc-focus-timer {
+  font-size: min(var(--timer-size), 23svh);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .lc-focus-scene {
+    --timer-height-cap: 33svh;
+  }
+
+  .lc-focus-scene:has(.lc-focus-completion) .lc-focus-timer {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .lc-focus-scene[data-presentation="workspace"][data-timer-size="Adaptive"] {
+    --timer-size: 19vw;
+  }
+}
+
+.lc-focus button.lc-duration-digits {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  display: block;
+  margin: auto;
+  padding: 0;
+}
+
+.lc-duration-presets,
+.lc-duration-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+  margin-block: 6px;
+}
+
+.lc-duration-presets button {
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.lc-duration-editor {
+  background: var(--surface);
+  border-radius: 14px;
+  color: var(--ink);
+  margin: 8px auto;
+  max-width: 330px;
+  padding: 10px;
+}
+
+.lc-duration-fields label {
+  max-width: 29%;
+}
+.lc-duration-fields input {
+  width: 100%;
+}
+
+.lc-duration-face {
+  margin-inline: auto;
+  position: relative;
+  width: fit-content;
+}
+
+.lc-focus button.lc-duration-digits {
+  min-height: 34px;
+  font-size: 0.8rem;
+  text-shadow: 0 1px 5px black;
+}
+
+.lc-duration-digits::before {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .lc-focus-scene:not(:has(.lc-duration-editor)) .lc-duration-presets {
+    display: none;
+  }
+  .lc-focus-scene:has(.lc-duration-face) {
+    --timer-height-cap: 29svh;
+  }
+}
+
+.lc-focus-center > .lc-focus-icons {
+  justify-content: center;
+  margin: 8px auto;
+}
+
+.lc-pomodoro-progress,
+.lc-pomodoro-settings {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.lc-pomodoro-progress > span {
+  letter-spacing: 0.14em;
+}
+
+.lc-focus-scene:has(.lc-focus-completion) .lc-focus-scene-intention {
+  display: none;
+}
+
+[data-display-controls="edge"] {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: max(14px, env(safe-area-inset-top));
+  inset-inline-end: max(14px, env(safe-area-inset-right));
+}
+
+.lc-focus-actions[data-quiet] .lc-focus-reset {
+  visibility: hidden;
+}
+
+.lc-focus-scene[data-immersive-quiet] :is(.lc-focus-actions, .lc-focus-icons) {
+  visibility: hidden;
+}
+
+.lc-focus-audio-recovery {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin-block: 0.7rem;
+}
+
+.lc-focus-completion {
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.lc-focus-completion .lc-focus-actions {
+  gap: 10px;
+}
+
+.lc-focus-scene[data-controls-quiet]
+  :is(.lc-focus-scene-name, .lc-focus-modes) {
+  visibility: hidden;
+}
